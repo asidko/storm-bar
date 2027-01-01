@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-url=${STORM_BAR_URL:-https://github.com/asidko/storm-bar/releases/latest/download}
+releases=https://github.com/asidko/storm-bar/releases
+url=${STORM_BAR_URL:-$releases/latest/download}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 autostart=$config/autostart/storm-bar.desktop
 log=${TMPDIR:-/tmp}/storm-bar.log
@@ -20,12 +21,20 @@ stop_bar() {
     pkill -x storm-bar 2>/dev/null || true
 }
 
-if [ "${1:-}" = --remove ]; then
+case ${1:-} in
+'') ;;
+--remove)
     stop_bar
     rm -rf "$bin/storm-bar" "$autostart" "$config/storm-bar" "$log"
     echo "storm-bar is removed, with its settings. Your desktop is as it was before."
     exit 0
-fi
+    ;;
+--tag)
+    [ -n "${2:-}" ] || fail "--tag needs a version, for example v1.0.0"
+    url=$releases/download/$2
+    ;;
+*) fail "unknown option $1, there are --tag v1.0.0 and --remove" ;;
+esac
 
 case $(uname -m) in
 aarch64 | arm64) file=storm-bar-linux-arm64 ;;
@@ -63,5 +72,5 @@ if kill -0 $! 2>/dev/null; then
     echo "The bar is running. It starts together with XFCE from now on."
 else
     cat "$log"
-    echo "The bar will start together with XFCE. To start it by hand, run: storm-bar"
+    echo "The bar will start together with XFCE. To start it by hand, run: $bin/storm-bar"
 fi

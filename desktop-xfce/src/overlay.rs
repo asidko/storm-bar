@@ -128,8 +128,8 @@ impl Overlay {
         for (i, rows) in rows.chunks(lines).enumerate() {
             let pixels = rows.iter().flat_map(|row| &row[left..left + w]);
             let mut bytes = vec![0; 4 * w * rows.len()];
-            for (bytes, p) in bytes.chunks_exact_mut(4).zip(pixels) {
-                bytes.copy_from_slice(&[p.blue(), p.green(), p.red(), p.alpha()]);
+            for (bytes, p) in bytes.as_chunks_mut().0.iter_mut().zip(pixels) {
+                *bytes = [p.blue(), p.green(), p.red(), p.alpha()];
             }
             let (top, h) = (part.y + (i * lines) as i16, rows.len() as u16);
             let sent =
