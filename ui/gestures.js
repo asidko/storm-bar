@@ -59,29 +59,29 @@ export class Stroke {
 const speed = travel => length(travel) / config.speedMs
 const turnsRight = ({ x, y }) => x > 2 * Math.abs(y)
 
-export const slideDirection = ({ x, y }) => {
+const slideDirection = ({ x, y }) => {
   if (length({ x, y }) < config.swipeStartPx) return null
   if (-y >= (x > 0 ? x / 2 : -x)) return 'up'
   if (y > 2 * Math.abs(x)) return 'down'
   return x > 0 ? 'right' : 'left'
 }
 
-export const isOpeningSwipe = stroke => {
+const isOpeningSwipe = stroke => {
   const travel = stroke.travel(config.speedMs)
   return speed(travel) > config.openingSpeed && direction(travel) === 'up'
 }
-export const isQuickSlide = stroke => {
+const isQuickSlide = stroke => {
   const travel = stroke.travel(config.speedMs)
   return speed(travel) > config.slideSpeed && !turnsRight(travel)
 }
 
 export const isSwipeUp = ({ total }) => total.y <= -config.swipeStartPx
-export const startsPicking = ({ total }) => {
+const startsPickingApps = ({ total }) => {
   const way = slideDirection(total)
   return way === 'right' ? total.x >= config.stepPx : way === 'up' || way === 'left'
 }
 
-export class Picker {
+class Picker {
   constructor(stroke, { sizes, start, opens, rowsAfterMs = 0 }) {
     const { origin, last, total } = stroke
     this.sizes = sizes
@@ -157,6 +157,23 @@ export class Picker {
     this.column = before.column
     this.rows[before.column] = before.row
   }
+}
+
+export const desktopPicker = (stroke, desktop) => {
+  if (!isSwipeUp(stroke)) return
+  const start = { column: 0, row: desktop }
+  return new Picker(stroke, { sizes: [config.desktops], start, opens: stroke => isOpeningSwipe(stroke) && start })
+}
+
+export const appPicker = (stroke, { sizes, button, slides }) => {
+  if (!startsPickingApps(stroke)) return
+  const slideOf = ({ total }) => slides[slideDirection(total)]
+  return new Picker(stroke, {
+    sizes,
+    start: slideOf(stroke) ?? { column: button, row: 0 },
+    opens: stroke => isQuickSlide(stroke) && slideOf(stroke),
+    rowsAfterMs: config.slideMs,
+  })
 }
 
 export class TapCounter {

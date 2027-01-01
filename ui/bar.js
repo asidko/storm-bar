@@ -1,5 +1,5 @@
 import { config } from './config.js'
-import { isOpeningSwipe, isQuickSlide, isSwipeUp, Picker, slideDirection, startsPicking, TapCounter } from './gestures.js'
+import { appPicker, desktopPicker, isSwipeUp, TapCounter } from './gestures.js'
 import { press } from './pointer.js'
 import { act, html, state } from './store.js'
 import * as windows from './windows.js'
@@ -73,24 +73,18 @@ export const dragWindow = id => {
 
 const swipes = {
   home: stroke => {
-    if (!isSwipeUp(stroke)) return
-    const start = { column: 0, row: state.desktop }
-    const opens = stroke => isOpeningSwipe(stroke) && start
-    const picker = new Picker(stroke, { sizes: [config.desktops], start, opens })
-    return pick('desktops', picker, ({ row }) => act(s => closeView(windows.switchDesktop(s, row))))
+    const picker = desktopPicker(stroke, state.desktop)
+    const choose = ({ row }) => act(s => closeView(windows.switchDesktop(s, row)))
+    return picker && pick('desktops', picker, choose)
   },
   multitasking: stroke => {
-    if (!state.windows.length || !startsPicking(stroke)) return
+    if (!state.windows.length) return
     const columns = windows.columnsByApp(state)
-    const slides = windows.quickSlides(state)
-    const slideOf = ({ total }) => slides[slideDirection(total)]
-    const picker = new Picker(stroke, {
-      sizes: columns.map(column => column.length),
-      start: slideOf(stroke) ?? { column: windows.columnAboveButton(state), row: 0 },
-      opens: stroke => isQuickSlide(stroke) && slideOf(stroke),
-      rowsAfterMs: config.slideMs,
-    })
-    return pick('apps', picker, ({ column, row }) => openWindow(columns[column][row].id))
+    const sizes = columns.map(column => column.length)
+    const button = windows.columnAboveButton(state)
+    const picker = appPicker(stroke, { sizes, button, slides: windows.quickSlides(state) })
+    const choose = ({ column, row }) => openWindow(columns[column][row].id)
+    return picker && pick('apps', picker, choose)
   },
   window: () => {
     const win = windows.current(state)
