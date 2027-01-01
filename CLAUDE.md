@@ -21,6 +21,7 @@ The bar itself is written in Rust. Each desktop has its own separate native impl
 
 - `shared/`: common modules used by more than one desktop
 - `ui/`: the prototype, a web page built with React. Only the bar and its views get implemented natively. The desktop, icons and windows around it are a mock that gives the bar something to control, so keep them minimal.
+- `icons/`: the app icon. `storm-bar.svg` is the main one, `storm-bar-pink.svg` is the alternative for places where the dark one doesn't fit. The PNG and ICO files are exported from the SVG.
 - `desktop-xfce/`
 - `desktop-windows/`
 - `desktop-kde/`
