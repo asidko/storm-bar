@@ -21,6 +21,7 @@ There is one look for normal and e-ink screens: a black bar with white line icon
 
 - **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked vertically in one column. The most recent app is on the right.
 - Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
+- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. Move left or right to pick the app, and up or down to pick one of its windows. The picked one is in front and highlighted. Lift the finger to open the picked window. Moving back down to the bar cancels.
 
 ### Home
 
