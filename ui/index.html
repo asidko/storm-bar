@@ -35,6 +35,7 @@
   .tasks { display: flex; gap: 16px; overflow-x: auto; padding: 20px 17%; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .tasks section { flex: 0 0 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; scroll-snap-align: center; }
   .tasks .win { position: relative; flex: none; }
+  .tasks .win, .tasks .win header { touch-action: pan-x; cursor: pointer; } /* sideways scrolls, up closes */
 
   /* Multitasking swipe: cards overlap so that all apps fit on the screen, and the picked one is in front */
   .picking section { position: absolute; top: 20px; bottom: 20px; height: auto; }
@@ -109,6 +110,8 @@ const SPEC = {
   pickStep: 32,       // px the finger moves to step to the next window, app or desktop
   pickWidth: 0.42,    // of the screen width, for window cards during a Multitasking swipe
   stackOverlap: 0.25, // part of a window's height hidden behind the next window of the same app
+  closeSpeed: 0.4,    // px per ms, a faster swipe up on a window in Multitasking closes it
+  closeDistance: 0.4, // of the card's height, a slow swipe that goes this far closes it too
   tick: 15,           // ms of vibration for a button press, an opened view and every step while picking
   grab: 35,           // ms of vibration when a window starts following the finger
   peekTime: 3000,     // ms the bar stays visible over a fullscreen app
@@ -215,13 +218,48 @@ function cascadeRect(i, n, W, H) {
 }
 
 // Windows grouped by app. recent: most recent first.
-// Everything starts at the bottom left, next to the Multitasking button: the current app is the first column,
+// Everything starts at the bottom left: the current app is the first column,
 // and the most recent window of each app is at the bottom of its column.
 const byApp = recent => [...new Set(recent.map(w => w.app))].map(app => recent.filter(w => w.app === app))
+
+// A window in the Multitasking view. It follows a swipe up, and a quick or a long one closes the window.
+// swiped: shared flag, so that the end of a swipe or drag does not also count as a click.
+function TaskCard({ win, style, state, swiped, onPick, onClose }) {
+  const [up, setUp] = useState(0)
+  const from = useRef(null)
+  const down = e => { from.current = { x: e.clientX, y: e.clientY } }
+  const move = e => {
+    const f = from.current
+    if (!f) return
+    const dy = f.y - e.clientY
+    if (!f.since) {
+      const sideways = Math.abs(e.clientX - f.x)
+      if (Math.max(Math.abs(dy), sideways) < 8) return
+      swiped.current = true
+      if (dy < sideways) return // down or sideways
+      f.since = e.timeStamp
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    setUp(Math.max(0, dy))
+  }
+  const release = e => {
+    const f = from.current
+    from.current = null
+    if (!f?.since) return
+    setUp(0)
+    const dy = f.y - e.clientY
+    const quick = dy > SPEC.swipeStart && dy / (e.timeStamp - f.since) > SPEC.closeSpeed
+    if (e.type === 'pointerup' && (quick || dy > style.height * SPEC.closeDistance)) { vibrate(SPEC.tick); onClose() }
+  }
+  return html`<${Win} win=${win} state=${state} style=${{ ...style, transform: up ? `translateY(${-up}px)` : undefined }}
+    events=${{ onPointerDown: down, onPointerMove: move, onPointerUp: release, onPointerCancel: release }}
+    onClick=${e => { e.stopPropagation(); onPick() }} onClose=${onClose} />`
+}
 
 // picked: id of the picked window during a swipe, undefined when opened with a tap
 function Multitasking({ recent, picked, W, H, onPick, onClose, onDismiss }) {
   const apps = byApp(recent)
+  const swiped = useRef(false)
   const front = apps.findIndex(group => group.some(w => w.id === picked))
   const fan = i => picked !== undefined && {
     width: SPEC.pickWidth * 100 + '%',
@@ -235,10 +273,11 @@ function Multitasking({ recent, picked, W, H, onPick, onClose, onDismiss }) {
     const height = Math.min(single, area / (1 + (n - 1) * (1 - SPEC.stackOverlap)))
     return { height, marginTop: i ? -height * SPEC.stackOverlap : 0, zIndex: w.id === picked ? n : i }
   }
-  return html`<div className=${`overlay tasks ${picked !== undefined ? 'picking' : ''}`} onClick=${onDismiss}>
+  return html`<div className=${`overlay tasks ${picked !== undefined ? 'picking' : ''}`}
+    onPointerDownCapture=${() => swiped.current = false} onClickCapture=${e => swiped.current && e.stopPropagation()} onClick=${onDismiss}>
     ${apps.map((group, i) => html`<section key=${group[0].app} className=${i > front ? 'after' : ''} style=${fan(i) || undefined}>
-      ${[...group].reverse().map((w, j) => html`<${Win} key=${w.id} win=${w} style=${stack(w, j, group.length)} state=${w.id === picked ? 'picked current' : ''}
-        onClick=${e => { e.stopPropagation(); onPick(w) }} onClose=${() => onClose(w)} />`)}
+      ${[...group].reverse().map((w, j) => html`<${TaskCard} key=${w.id} win=${w} style=${stack(w, j, group.length)} swiped=${swiped}
+        state=${w.id === picked ? 'picked current' : ''} onPick=${() => onPick(w)} onClose=${() => onClose(w)} />`)}
     </section>`)}
     ${!apps.length && html`<p style=${{ margin: 'auto' }}>No open windows</p>`}
   </div>`
@@ -282,7 +321,7 @@ const Icons = ({ onOpen }) => html`<div className="icons">${Object.keys(APPS).ma
   <button key=${app} onClick=${() => onOpen(app)}><${AppIcon} app=${app} />${app}</button>`)}</div>`
 
 // drag: { start, move, end }, for moving the window by its title bar
-function Win({ win, rect, z, style, state = '', drag, onClick, onClose, onFullscreen }) {
+function Win({ win, rect, z, style, events, state = '', drag, onClick, onClose, onFullscreen }) {
   const from = useRef(null) // where the title bar was pressed
   const dragging = useRef(false)
   const down = e => { from.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) }
@@ -297,7 +336,7 @@ function Win({ win, rect, z, style, state = '', drag, onClick, onClose, onFullsc
     onClick=${e => { e.stopPropagation(); action() }}><${Glyph} d=${icon} /></button>`
 
   return html`<div className=${`win ${state} ${rect && win.min ? 'min' : ''} ${rect && win.full ? 'full' : ''}`} data-id=${win.id}
-    style=${rect ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z } : style} onClick=${onClick}>
+    style=${rect ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z } : style} ...${events} onClick=${onClick}>
     <header ...${drag && !win.full && { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up }}>
       <${AppIcon} app=${win.app} /><span>${win.app} ${win.id}</span>
       ${win.app === 'Video' && onFullscreen && button('Fullscreen', EXPAND, onFullscreen)}
@@ -343,7 +382,10 @@ function App() {
   const fullscreen = current?.full && !tasks && picked === null && pickedWin === undefined
 
   const patch = (id, change) => setWins(ws => ws.map(w => w.id === id ? { ...w, ...change } : w))
-  const close = w => setWins(ws => ws.filter(v => v.id !== w.id))
+  const close = w => {
+    setWins(ws => ws.filter(v => v.id !== w.id))
+    if (wins.length === 1) setTasks(false) // nothing left to show
+  }
   const focus = w => {
     setWins(ws => [...ws.filter(v => v.id !== w.id), { ...ws.find(v => v.id === w.id), min: false }])
     setDesk(w.desk)
@@ -372,6 +414,13 @@ function App() {
   const turnPage = step => () => {
     if (tasks) setTasks(false)
     else if (current) patch(current.id, { page: Math.min(PAGES, Math.max(1, current.page + step)) })
+  }
+  // The last used window of the previous app. With a single app it is that app's previous window.
+  // After Home no window is current, so it brings back the last one.
+  const previousApp = () => {
+    const win = current ? byApp(recent)[1]?.[0] ?? recent[1] : recent[0]
+    if (win) focus(win)
+    else setTasks(false)
   }
   const showDesktop = () => {
     setTasks(false)
@@ -460,8 +509,8 @@ function App() {
     ${picked !== null && html`<${Desktops} wins=${wins} picked=${picked} W=${W} H=${H} />`}
 
     <nav className=${`bar ${fullscreen && !peek ? 'hidden' : ''}`} onPointerDown=${() => peek && setPeek(Date.now())}>
-      <${BarButton} name="Multitasking" taps=${[() => setTasks(!tasks)]} swipe=${tasksSwipe} />
       <${BarButton} name="Home" taps=${[showDesktop]} swipe=${homeSwipe} />
+      <${BarButton} name="Multitasking" taps=${[() => setTasks(!tasks), previousApp]} swipe=${tasksSwipe} />
       <${BarButton} name="Window" taps=${[maximize, center, cascade]} swipe=${windowSwipe} />
       <${BarButton} name="Back" taps=${[turnPage(-1), turnPage(1)]} />
     </nav>

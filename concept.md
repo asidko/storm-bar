@@ -4,7 +4,7 @@ A bottom bar for desktop environments, similar to the one on Android phones. It 
 
 ## The bar
 
-Four buttons, in this order: **Multitasking, Home, Window, Back**.
+Four buttons, in this order: **Home, Multitasking, Window, Back**.
 
 The bar sits at the bottom of the screen and behaves like the navigation bar with buttons on Android:
 
@@ -17,16 +17,18 @@ The bar is made for touchscreens first, but it also works with a mouse and a tou
 
 There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
 
-### Multitasking
-
-- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, right above the button, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows they get smaller, so the whole stack fits.
-- Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
-- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. The current window is picked first. Move right for the next app and up for the next window of the same app, left and down to go back (see Picking). Lift the finger to open the picked window.
-
 ### Home
 
 - **Tap:** hides all windows and shows the desktop.
 - **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
+
+### Multitasking
+
+- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows they get smaller, so the whole stack fits.
+- Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
+- **Swipe a window up** in this view to close it, like on iOS. The window follows the finger. A quick swipe closes it, and so does a slow one that goes at least 40% of the window's height. Otherwise it drops back. Closing the last window also closes the view.
+- **Double tap:** switches to the previous app, to the window used last in it. Another double tap goes back, so it flips between two apps. If only one app is open, it switches to that app's previous window. When all windows are hidden, it brings back the last one.
+- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. The current window is picked first. Move right for the next app and up for the next window of the same app, left and down to go back (see Picking). Lift the finger to open the picked window.
 
 ### Window
 
@@ -67,14 +69,14 @@ Swiping up from Multitasking or Home picks a window or a desktop with one thumb,
 
 On devices that can vibrate, the bar can be used by feel:
 
-- **Short tick:** a button is pressed, a swipe opens its view, and every step while picking. No tick while moving means there is nothing further that way.
+- **Short tick:** a button is pressed, a swipe opens its view, every step while picking, and a window closed with a swipe. No tick while moving means there is nothing further that way.
 - **Stronger pulse:** a window is grabbed and starts following the finger.
 
 ## Tap detection
 
 - The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way.
 - It waits about 0.3 s for the next tap. This is a starting value, to be tuned on a real device.
-- When no further tap is possible, it acts at once. Home and Multitasking only have a single tap, so they react instantly.
+- When no further tap is possible, it acts at once. Home only has a single tap, so it reacts instantly.
 
 ## Open questions
 
