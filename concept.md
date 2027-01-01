@@ -19,14 +19,14 @@ There is one look for normal and e-ink screens: a black bar with white line icon
 
 ### Multitasking
 
-- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked vertically in one column. The current app is on the left, right above the button, and the others follow to the right, most recent first. In each column, the most recent window is on top.
+- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, right above the button, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows they get smaller, so the whole stack fits.
 - Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
-- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. Straight up is the current app. Move right to pick another app, and up or down to pick one of its windows. The picked one is in front and highlighted. Lift the finger to open the picked window. Moving back down to the bar cancels.
+- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. The current window is picked first. Move right for the next app and up for the next window of the same app, left and down to go back (see Picking). Lift the finger to open the picked window.
 
 ### Home
 
 - **Tap:** hides all windows and shows the desktop.
-- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another. The one at the height of the finger is selected. Move up or down to go through them, and lift the finger to switch. Moving back down to the bar cancels.
+- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Window
 
@@ -53,6 +53,22 @@ Shows up to 5 windows at once, so that the top border of each one is visible and
 - Each older window sits behind the next one, slightly higher and slightly further right. The oldest is at the top of the screen. Older windows keep their full width, so their right side runs past the edge of the screen and is not visible.
 - The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen and a 48 px bar, that is about 55 px, enough for a title bar.
 - With more than 5 windows open, the 5 most recent are cascaded and the rest are minimized.
+
+## Picking
+
+Swiping up from Multitasking or Home picks a window or a desktop with one thumb, using small moves like on a gamepad D-pad. The finger stays near the bar and never has to reach the thing it picks.
+
+- Every 32 px of movement is one step, no matter where on the screen the finger is.
+- Only the stronger direction counts, so a slightly slanted move still goes straight.
+- At the end of a row or column nothing more happens, and moving back works at once.
+- To cancel, go back to where it started, or just lift the finger right after the swipe: the current window or desktop stays.
+
+## Haptics
+
+On devices that can vibrate, the bar can be used by feel:
+
+- **Short tick:** a button is pressed, a swipe opens its view, and every step while picking. No tick while moving means there is nothing further that way.
+- **Stronger pulse:** a window is grabbed and starts following the finger.
 
 ## Tap detection
 
