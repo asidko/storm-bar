@@ -6,7 +6,10 @@ export const areaHeight = s => s.h - config.rowPx * (s.alwaysShowApps ? 2 : 1)
 export const current = s => s.windows.find(w => w.desktop === s.desktop && !w.hidden)
 export const columnsByApp = s => {
   const { windows } = keepCurrentFirst(s)
-  return [...new Set(windows.map(w => w.app))].map(app => windows.filter(w => w.app === app))
+  const columns = [...new Set(windows.map(w => w.app))].map(app => windows.filter(w => w.app === app))
+  if (!current(s) || columns.length < 2) return columns
+  const [now, previous, ...older] = columns
+  return [previous, now, ...older]
 }
 
 const lowestTop = s => areaHeight(s) - config.keepVisiblePx
@@ -37,15 +40,17 @@ export const focus = (s, id) => {
   return bringToFront({ ...s, desktop: win.desktop }, { ...win, hidden: false })
 }
 
-export const aboveButton = s => {
+export const columnAboveButton = s => (current(s) && columnsByApp(s).length > 1 ? 1 : 0)
+
+export const quickSlides = s => {
   const columns = columnsByApp(s)
-  if (!current(s)) return { column: 0, row: 0 }
-  if (columns.length > 1) return { column: 1, row: 0 }
-  return { column: 0, row: Math.min(1, columns[0].length - 1) }
+  const button = columnAboveButton(s)
+  const lastUsedIn = column => ({ column, row: Math.max(0, columns[column].findIndex(w => w !== current(s))) })
+  return { up: lastUsedIn(button), left: lastUsedIn(Math.max(0, button - 1)) }
 }
 
 export const previousApp = s => {
-  const { column, row } = aboveButton(s)
+  const { column, row } = quickSlides(s).left
   return focus(s, columnsByApp(s)[column][row].id)
 }
 

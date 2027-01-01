@@ -1,5 +1,5 @@
 import { config } from './config.js'
-import { isOpeningSwipe, isQuickSlide, isSwipeUp, Picker, startsPicking, TapCounter } from './gestures.js'
+import { isOpeningSwipe, isQuickSlide, isSwipeUp, Picker, slideDirection, startsPicking, TapCounter } from './gestures.js'
 import { press } from './pointer.js'
 import { act, html, state } from './store.js'
 import * as windows from './windows.js'
@@ -74,15 +74,23 @@ export const dragWindow = id => {
 const swipes = {
   home: stroke => {
     if (!isSwipeUp(stroke)) return
-    const picker = new Picker(stroke, { sizes: [config.desktops], row: state.desktop, isOpening: isOpeningSwipe })
+    const start = { column: 0, row: state.desktop }
+    const opens = stroke => isOpeningSwipe(stroke) && start
+    const picker = new Picker(stroke, { sizes: [config.desktops], start, opens })
     return pick('desktops', picker, ({ row }) => act(s => closeView(windows.switchDesktop(s, row))))
   },
   multitasking: stroke => {
     if (!state.windows.length || !startsPicking(stroke)) return
     const columns = windows.columnsByApp(state)
-    const sizes = columns.map(column => column.length)
-    const options = { sizes, ...windows.aboveButton(state), isOpening: isQuickSlide, rowsAfterMs: config.slideMs }
-    return pick('apps', new Picker(stroke, options), ({ column, row }) => openWindow(columns[column][row].id))
+    const slides = windows.quickSlides(state)
+    const slideOf = ({ total }) => slides[slideDirection(total)]
+    const picker = new Picker(stroke, {
+      sizes: columns.map(column => column.length),
+      start: slideOf(stroke) ?? { column: windows.columnAboveButton(state), row: 0 },
+      opens: stroke => isQuickSlide(stroke) && slideOf(stroke),
+      rowsAfterMs: config.slideMs,
+    })
+    return pick('apps', picker, ({ column, row }) => openWindow(columns[column][row].id))
   },
   window: () => {
     const win = windows.current(state)

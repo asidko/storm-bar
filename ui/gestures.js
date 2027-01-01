@@ -57,38 +57,52 @@ export class Stroke {
 }
 
 const speed = travel => length(travel) / config.speedMs
-const goesUp = ({ x, y }) => -2 * y >= Math.abs(x)
-const goesRight = ({ x, y }) => x > 2 * Math.abs(y)
+const turnsRight = ({ x, y }) => x > 2 * Math.abs(y)
 
-export const isOpeningSwipe = travel => speed(travel) > config.openingSpeed && direction(travel) === 'up'
-export const isQuickSlide = (travel, total) => speed(travel) > config.slideSpeed && goesUp(total) && !goesRight(travel)
+export const slideDirection = ({ x, y }) => {
+  if (length({ x, y }) < config.swipeStartPx) return null
+  if (-y >= (x > 0 ? x / 2 : -x)) return 'up'
+  if (y > 2 * Math.abs(x)) return 'down'
+  return x > 0 ? 'right' : 'left'
+}
+
+export const isOpeningSwipe = stroke => {
+  const travel = stroke.travel(config.speedMs)
+  return speed(travel) > config.openingSpeed && direction(travel) === 'up'
+}
+export const isQuickSlide = stroke => {
+  const travel = stroke.travel(config.speedMs)
+  return speed(travel) > config.slideSpeed && !turnsRight(travel)
+}
 
 export const isSwipeUp = ({ total }) => total.y <= -config.swipeStartPx
-export const startsPicking = ({ total }) =>
-  goesUp(total)
-    ? length(total) >= config.swipeStartPx
-    : direction(total) !== 'down' && Math.abs(total.x) >= config.stepPx
+export const startsPicking = ({ total }) => {
+  const way = slideDirection(total)
+  return way === 'right' ? total.x >= config.stepPx : way === 'up' || way === 'left'
+}
 
 export class Picker {
-  constructor(stroke, { sizes, column = 0, row, isOpening, rowsAfterMs = 0 }) {
+  constructor(stroke, { sizes, start, opens, rowsAfterMs = 0 }) {
     const { origin, last, total } = stroke
     this.sizes = sizes
-    this.start = column
-    this.column = column
-    this.rows = sizes.map((_, i) => (i === column ? row : 0))
-    this.isOpening = isOpening
+    this.opens = opens
     this.opening = true
     this.openedAt = last.t
     this.rowsAfterMs = rowsAfterMs
-    const sideways = sizes.length > 1 && !goesUp(total)
-    if (sideways) this.countFrom(origin.x, last.y)
-    else this.countFrom(last.x, Math.max(last.y, origin.y - config.swipeStartPx))
+    this.goTo(start)
+    const sideways = sizes.length > 1 && slideDirection(total) === 'right'
+    this.countFrom(sideways ? origin.x : last.x, Math.max(last.y, origin.y - config.swipeStartPx))
     this.follow(stroke)
     if (sideways) this.before = null
   }
 
   get row() {
     return this.rows[this.column]
+  }
+
+  goTo({ column, row }) {
+    this.column = column
+    this.rows = this.sizes.map((_, i) => (i === column ? row : 0))
   }
 
   countFrom(x, y) {
@@ -100,8 +114,9 @@ export class Picker {
     const { last } = stroke
     const { column, row } = this
     if (this.opening) {
-      if (this.isOpening(stroke.travel(config.speedMs), stroke.total)) {
-        this.column = this.start
+      const opened = this.opens(stroke)
+      if (opened) {
+        this.goTo(opened)
         this.countFrom(last.x, last.y)
       } else this.opening = last.t - this.openedAt < config.speedMs
     }

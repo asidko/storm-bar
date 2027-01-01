@@ -37,17 +37,21 @@ What is picked has a thick frame, white on the bar and black in the desktops vie
 Switches between the open apps. Their icons are the second row of the bar. The windows stay visible above it, so there is no new screen to get used to before switching.
 
 - **Touch:** the row is there as soon as the finger touches the button.
-- **Quick slide up and release:** switches to the previous app, to the window used last in it. Doing it again switches back. This is the most important gesture: the icon of the previous app is right above the thumb, so it works without looking.
-- **Slide and keep the finger down:** picks another window. The previous app is picked first. Move right for older apps, left for the current one, and further up for more windows of the picked app (see Picking). Lift the finger to open the picked window. On the current window this changes nothing.
+- **Quick slide up and release:** switches to the other window of the current app, the one used before. Doing it again switches back. If the app has only one window, nothing happens.
+- **Quick slide to the left and release:** switches to the previous app, to the window used last in it. Doing it again switches back.
+- **Slide and keep the finger down:** picks any other window. Up and down always means the windows of an app, left and right always means apps: up starts with the other window of the current app, left with the previous app and right with the older ones (see Picking). Lift the finger to open the picked window. On the current window this changes nothing.
 - **Tap:** leaves the row open, so that an icon can be tapped (see below).
-- **Double tap:** switches to the previous app too, and flips between two apps the same way. It first waits for a possible third tap, so the quick slide is the faster way.
+- **Double tap:** does the same as the quick slide to the left. It first waits for a possible third tap, so the slide is the faster way.
 - **Triple tap:** switches the app row between always visible and only on touch (see Always visible row). It never switches apps on the way.
+
+The two quick slides matter most. They work without looking, because what they open is always in the same place: the current app is right above the thumb and the previous one is to its left.
 
 #### App row
 
-- The icons line up with the buttons: the current app is on the left, exactly above Home. The previous app is next to it, exactly above Multitasking. The others follow to the right, most recent first, so the third is above Window and the fourth above Back. Windows from all virtual desktops are included, and opening one switches to its desktop.
-- With more than four apps, the first two keep their places. From the previous app on, the icons move closer together, evenly spaced up to the right edge of the screen. They are 32 px wide, and get smaller when there is less than 36 px for each. So all of them are always in sight and nothing has to scroll. Even ten apps on a 360 px wide phone are still 26 px apart.
-- The icon exactly above Multitasking is always the one that a quick slide or a double tap opens. When no window is visible on the current desktop, there is no current app: the app used last is above Multitasking, and the place above Home is empty. So after a double tap on Home, a quick slide brings back the window that was the current one before. When only one app is open, its icon is above Multitasking, and the quick slide switches to its previous window.
+- The icons line up with the buttons: the current app is exactly above Multitasking, and the previous app is to its left, exactly above Home. The older ones follow to the right, most recent first, so the next one is above Window and the one after it above Back. Windows from all virtual desktops are included, and opening one switches to its desktop.
+- With more than four apps, the first two keep their places. From the current app on, the icons move closer together, evenly spaced up to the right edge of the screen. They are 32 px wide, and get smaller when there is less than 36 px for each. So all of them are always in sight and nothing has to scroll. Even ten apps on a 360 px wide phone are still 26 px apart.
+- When no window is visible on the current desktop, there is no current app. Then the app used last is above Multitasking, and the place above Home is empty. Both quick slides and the double tap open the window used last in it, so after a double tap on Home they bring back the window that was the current one before.
+- When only one app is open, its icon is above Multitasking and there is no previous app. The quick slide to the left and the double tap go to its other window then, like the slide up.
 - An app with several windows shows how many it has, in a small circle at the corner of its icon.
 - Without open windows nothing opens.
 
@@ -113,16 +117,17 @@ When the app row is visible, the buttons also react to touches up to 8 px above 
 
 Sliding up from Multitasking or Home picks a window or a desktop with one thumb, using small moves like on a gamepad D-pad. The finger stays near the bar and never has to reach the thing it picks.
 
-- Picking starts after 10 px up, the same small distance that starts every gesture. Every further 24 px (about 4 mm) is one step, no matter where on the screen the finger is.
+- Picking starts after 10 px up, the same small distance that starts every gesture, and on Multitasking also after 10 px to the left. Every further 24 px (about 4 mm) is one step, no matter where on the screen the finger is.
 - The slide that starts it is not counted, even a long one. The steps begin when the finger slows down or turns sideways. It is still getting faster when picking starts, so it has 40 ms to reach its speed.
 - On Home, slowing down means less than 0.4 px/ms.
-- On Multitasking a quick slide has to pick the previous app every time, also when the thumb moves slowly, at a slant or in an arc. So the limit is only 0.25 px/ms, and the slide may go up to twice as far sideways as up. A clear turn to the right still begins the steps, so a quick hook up and right picks the next older app. A turn to the left is taken for the arc of the thumb.
-- It also has to pick the window used last in that app. A slow slide, like 50 px in 250 ms, would already reach the second one. So on Multitasking, steps up and down only count from 0.35 s after picking started. Steps to the sides count at once.
-- Multitasking can also be moved sideways right away: one step right picks the app after the previous one, one step left the current app. Moving down picks nothing. Lifting the finger before anything is picked leaves the row open, like a tap.
+- On Multitasking both quick slides have to pick the right window every time, also when the thumb moves slowly, at a slant or in an arc. So the limit is only 0.25 px/ms, and as long as the slide is quick, only the line from where the finger was pressed to where it is now counts: up or to the left, whichever is more. Down and right are less important, so a slide up may go up to twice as far to the right as up, and a slide to the left up to twice as far down as to the left.
+- A quick slide also has to pick the window used last. A slow one, like 50 px in 250 ms, would already reach the next window. So on Multitasking, steps up and down only count from 0.35 s after picking started. Steps to the sides count at once.
+- A slide to the right is counted from the press: 24 px pick the first older app, 48 px the second. A clear turn to the right after a slide up works the same way, so a quick hook up and right picks the first older app.
+- Moving down picks nothing. Lifting the finger before anything is picked leaves the row open, like a tap.
 - Only the stronger direction counts, so a slightly slanted move still goes straight.
 - Going back takes the same 24 px, counted from where the finger turned. At the end of a row or column nothing more happens, and moving back works at once. Coming back to an app picks the same window of it again.
-- A thumb rolls a little when it lifts. A step made by this roll (in the last 50 ms, with less than 10 px of movement) is taken back, except the sideways step that started picking.
-- To cancel, go back to the current window or desktop. On Home it is picked first, so lifting the finger right after the swipe changes nothing.
+- A thumb rolls a little when it lifts. A step made by this roll (in the last 50 ms, with less than 10 px of movement) is taken back, except the step to the right that started picking.
+- To cancel, go back to the current window or desktop. After a slide to the side that is the way back to the current app, after a slide up it is one step down. On Home the current desktop is picked first, so lifting the finger right after the swipe changes nothing.
 
 ## Flicks
 

@@ -4,7 +4,7 @@ import { direction } from './gestures.js'
 import { Icon, pageTitle, Title } from './mock.js'
 import { press } from './pointer.js'
 import { act, html } from './store.js'
-import { aboveButton, closeFirstOf, columnsByApp, current } from './windows.js'
+import { closeFirstOf, columnAboveButton, columnsByApp, current } from './windows.js'
 
 const titleMaxPx = 32
 
@@ -83,7 +83,7 @@ export const AppRow = ({ s }) => {
   if (!isOpen && !s.alwaysShowApps) return null
   const picked = isOpen && s.view.picked
   const columns = columnsByApp(s)
-  const above = aboveButton(s).column
+  const above = columnAboveButton(s)
   return html`
     ${isOpen && html`<div class="outside" onPointerDown=${event => press(event, { tap: () => act(closeView) })}></div>`}
     ${picked && html`<${Titles} s=${s} column=${columns[picked.column]} picked=${picked} />`}
