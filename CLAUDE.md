@@ -6,7 +6,7 @@ An Android-like bottom bar for desktop environments.
 
 The design comes first, and the code follows it. It has two parts:
 
-- `ui/index.html` is a working prototype of the bar and the **source of truth** for its look, gestures, sizes and timings. The numbers are in `SPEC` at the top of the script.
+- `ui/` is a working prototype of the bar and the **source of truth** for its look, gestures, sizes and timings.
 - `concept.md` explains the same behavior in words. If the two disagree, the prototype wins, and `concept.md` needs fixing.
 
 Rules:
@@ -20,7 +20,7 @@ Rules:
 The bar itself is written in Rust. Each desktop has its own separate native implementation: they share the design, not the UI code.
 
 - `shared/`: common modules used by more than one desktop
-- `ui/`: the prototype, one HTML file with React from a CDN and no build step. Only the part marked THE BAR gets implemented. The part marked THE MOCK is a fake desktop that gives the bar something to control, so keep it minimal.
+- `ui/`: the prototype, a web page built with React. Only the bar and its views get implemented natively. The desktop, icons and windows around it are a mock that gives the bar something to control, so keep them minimal.
 - `desktop-xfce/`
 - `desktop-windows/`
 - `desktop-kde/`
