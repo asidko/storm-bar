@@ -19,18 +19,33 @@ The bar is made for touchscreens first, but it also works with a mouse and a tou
 
 ### Look
 
-There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
+The bar has three styles, to choose in the settings:
 
-The app row and the titles above it belong to the bar: same width, same background, no gap and no line between the rows, so everything reads as one panel. Only a thin white line on top separates it from dark windows. The desktops view of Home is white with black outlines, so an e-ink screen doesn't flash black.
+- **Transparent** (the default): floating capsules of frosted glass, one for the buttons, one for the app row and one for the titles. The screen behind them shines through, blurred. What is pressed or picked lies under a white lens, and the pressed icon and the picked title are red.
+- **Light:** one warm white sheet with round upper corners and a soft tile for every button, app and title. What is pressed or picked turns red with dark content, and a pressed button also gets round and wider, while its neighbors make room.
+- **Dark:** the same shapes as light on a dark blue-gray sheet, with slightly lighter tiles and a softer red.
 
-What is picked has a thick frame, white on the bar and black in the desktops view, with a thin gap between the frame and the content. It never depends on a dark fill alone, because some e-ink tablets show the black bar as white with black icons, and the dark backgrounds of app icons as white too.
+All styles have the same sizes, places and touch areas, so a style never changes a gesture. The red is the one of the app icon.
+
+The app row and the titles belong to the bar: same width, same material and no free space between the rows. What is picked differs in shape or brightness too, never only in color. The cross of a thrown icon is on a red tile, and the titles fade because all of these windows go.
+
+In the desktops view of Home, the picked desktop is whole and stands out, with a white frame in the transparent style and rounder corners in the other two.
+
+With the transparent style, a light strip lies behind the capsules while the current window is maximized or fills a side, so that no piece of the wallpaper is left over below it.
+
+#### Normal and e-ink screens
+
+Another setting says what kind of screen it is. Every style has a version for both.
+
+- **Normal:** depth, soft colors and short motion, at most 0.18 s. A pressed button changes at once, without motion. Motion never delays a gesture or moves a touch area, and a system that asks for less motion gets none.
+- **E-ink:** the same shapes in black, white and a few grays, without transparency, shadows and motion, because e-ink shows them as smudges and ghosting. Outlines replace depth. A pressed button turns black, or white in the dark style. What is picked has a thick outline. In the transparent style it has a gray lens, and a picked title also a dot. App icons turn gray with a thin contour. The desktops view is white in every style, so the screen doesn't flash black.
 
 ### Home
 
 - **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the app row of Multitasking open, a tap only closes the row.
 - **Double tap:** hides all windows of the current desktop and shows the desktop. With the app row open, it closes the row too.
 - Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest. Only the order of use waits: the next window counts as the one used last when no second tap comes, so a double tap leaves the order as it was.
-- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit: the picked one is whole, and the top of each other one is visible. Each one has its number next to it, white on black for the picked one. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
+- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit: the picked one is whole, and the top of each other one is visible. Each one has its number next to it, highlighted for the picked one. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Multitasking
 
@@ -48,33 +63,35 @@ The two quick slides matter most. They work without looking, because what they o
 
 #### App row
 
-- The icons line up with the buttons: the current app is exactly above Multitasking, and the previous app is to its left, exactly above Home. The older ones follow to the right, most recent first, so the next one is above Window and the one after it above Back. Windows from all virtual desktops are included, and opening one switches to its desktop.
-- With more than four apps, the first two keep their places. From the current app on, the icons move closer together, evenly spaced up to the right edge of the screen. They are 32 px wide, and get smaller when there is less than 36 px for each. So all of them are always in sight and nothing has to scroll. Even ten apps on a 360 px wide phone are still 26 px apart.
+- The icons line up with the buttons: the current app is exactly above Multitasking, and the previous app is to its left, exactly above Home. The older ones follow to the right, most recent first, so the next one is above Window. Windows from all virtual desktops are included, and opening one switches to its desktop.
+- The last place at the very right belongs to a gear, which opens the settings (see Settings). It is exactly above Back as long as at most one app follows the one above Multitasking.
+- With more apps, the icons above Home and Multitasking keep their places. The others and the gear move closer together, evenly spaced up to the right edge of the screen. They are 32 px wide, and get smaller when there is less than 36 px for each. So all of them are always in sight and nothing has to scroll. Even ten apps on a 360 px wide phone are still 23 px apart.
 - When no window is visible on the current desktop, there is no current app. Then the app used last is above Multitasking, and the place above Home is empty. Both quick slides and the double tap open the window used last in it, so after a double tap on Home they bring back the window that was the current one before.
 - When only one app is open, its icon is above Multitasking and there is no previous app. The quick slide to the left and the double tap go to its other window then, like the slide up.
 - An app with several windows shows how many it has, in a small circle at the corner of its icon.
-- Without open windows nothing opens.
+- Without open windows the row has only the gear. It opens and closes with a tap on the button all the same.
 
 #### Titles
 
-The thumb covers the icons, so while an app is picked, the bar grows upwards and shows the titles of its windows, one per row: the app's icon and name, the number from the second window on, and the page or document that is open. The most recent window is at the bottom. When there are several, the picked one has a frame like its icon. The icons stay where they are. The titles always cover the windows and never resize them.
+The thumb covers the icons, so while an app is picked, the bar grows upwards and shows the titles of its windows, one per row: the app's icon and name, the number from the second window on, and the page or document that is open. The most recent window is at the bottom. When there are several, the picked one is highlighted like its icon. The icons stay where they are. The titles always cover the windows and never resize them.
 
 A title is 32 px high. With many windows the titles get lower, so that all of them fit and a strip of the screen stays free above them. A text that is too long ends with three dots.
 
 #### Open row
 
 - **Tap an icon:** opens the window used last in that app. An icon is picked as soon as the finger touches it, so its titles show which window that is. The current app is already there, so if it has several windows, a tap on it keeps their titles open to tap one. Another tap on the icon closes them.
-- **Throw an icon away:** slide up on it to close the whole app, with all its windows, also those on other desktops. The icon follows the finger. After 48 px it turns into a cross, which means that letting go closes the app. The frame around a single title disappears then, because all of its windows go. Before that, it drops back and nothing else happens. Only the distance counts, not the speed, so a short quick flick never closes anything. The 48 px are counted after the first 10 px that start the gesture, so it takes about 1 cm of finger travel. The apps after the closed one move to the left and fill the gap. If it was the current app, the next visible window becomes the current one. Closing the last app also closes the row. A single window is closed with the X in its title bar.
+- **Throw an icon away:** slide up on it to close the whole app, with all its windows, also those on other desktops. The icon follows the finger. After 48 px it turns into a cross, which means that letting go closes the app. The highlight of a single title disappears then, because all of its windows go. Before that, it drops back and nothing else happens. Only the distance counts, not the speed, so a short quick flick never closes anything. The 48 px are counted after the first 10 px that start the gesture, so it takes about 1 cm of finger travel. The apps after the closed one move to the left and fill the gap. If it was the current app, the next visible window becomes the current one. Closing the last app also closes the row. A single window is closed with the X in its title bar.
 - Tapping outside the row, the button again or Back closes it and does nothing else. The Window button closes it too, and acts on the current window as usual.
+- When a window opens or closes by itself meanwhile, open titles close, and the row or the settings stay.
 
 #### Always visible row
 
-The row can stay visible all the time. This is a setting, and it is off by default. A triple tap on Multitasking switches it on and off, and the bar remembers it.
+The row can stay visible all the time. This is a setting, and it is off by default. A triple tap on Multitasking switches it too.
 
 - **Off:** the row appears when Multitasking is touched, as described above. It covers the windows and doesn't resize them.
-- **On:** the row is always there and belongs to the bar. Its space is reserved, so the bar is 96 px high and a maximized window ends above the row. The row is also there, but empty, when no window is open, and it hides and comes back together with the buttons when an app is fullscreen.
+- **On:** the row is always there and belongs to the bar. Its space is reserved, so the bar is 96 px high and a maximized window ends above the row. The row is also there, with only the gear, when no window is open, and it hides and comes back together with the buttons when an app is fullscreen.
 
-With the row always visible, an icon can be tapped or thrown away at any time. All gestures on the buttons stay the same, except that a tap on Multitasking has nothing to open. Only the titles can be open or closed, by a tap on the current app if it has several windows. They close like an open row.
+With the row always visible, an icon can be tapped or thrown away at any time. All gestures on the buttons stay the same, except that a tap on Multitasking has nothing to open. Only the titles can be open or closed, by a tap on the current app if it has several windows, and the settings, by a tap on the gear. Both close like an open row.
 
 When the row is switched on or off, the windows adapt at once, also the hidden ones and those on other desktops. Maximized windows and windows thrown to a side fill the new free space. All others keep their size and their place, and only move up if less than 64 px of them would stay visible above the bar. So every title bar stays within reach.
 
@@ -104,6 +121,22 @@ Shows up to 5 windows of the current desktop at once, hidden ones too, so that t
 - Each older window sits behind the next one, slightly higher and 12 px further right. The oldest is at the top of the screen. Older windows keep their full width, so their right side runs past the edge of the screen and is not visible.
 - The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen that is about 55 px, or 52 px with an always visible app row, enough for a title bar.
 - With more than 5 windows, the 5 most recent are cascaded and the rest are hidden, like with a tap on Home.
+
+## Settings
+
+A tap on the gear at the end of the app row opens all settings in a popup right above the row, within reach of the thumb. So nobody has to know about a file or an option. Another tap on the gear closes only the popup. A tap outside, Back or any other button closes it together with the row. An icon of the row that is touched shows its titles instead.
+
+Each change applies at once, also to the popup itself, and the bar remembers it. Only the size and the bottom margin wait until the popup closes, because they would move its buttons away from under the thumb.
+
+- **Style:** transparent, light or dark (see Look). Transparent by default.
+- **Screen:** normal or e-ink. Normal by default.
+- **Always show apps:** keeps the app row visible. Off by default.
+- **Vibration:** on by default (see Haptics).
+- **Cover the bottom panel:** off by default (see On a real desktop).
+- **Size:** automatic, or a fixed one from 1x to 4x.
+- **Bottom margin:** 0 to 48 px, in steps of 8 (see On a real desktop).
+
+The popup is as wide as the bar on a phone and at most 372 px on a larger screen. A line is 44 px high, or less when the screen is too low for all of them. The last three settings have nothing to change in the prototype, so there they are only remembered.
 
 ## One-hand use
 
@@ -144,7 +177,7 @@ Some touchscreens hide the first few pixels of a movement and report them late. 
 
 On devices that can vibrate, the bar can be used by feel:
 
-- **Short tick (15 ms):** a button is pressed, picking starts, every step while picking, an app closed with its icon, and a window thrown to a side. No tick while moving means there is nothing further that way.
+- **Short tick (15 ms):** a button is pressed, picking starts, every step while picking, an app closed with its icon, a window thrown to a side, and a changed setting. No tick while moving means there is nothing further that way.
 - **Stronger pulse (40 ms):** a window is grabbed and starts following the finger.
 
 ## Tap detection
@@ -156,9 +189,10 @@ On devices that can vibrate, the bar can be used by feel:
 
 ## On a real desktop
 
-- **Settings** are in one TOML file and apply as soon as it is saved. There is no settings window for now.
-- **Bottom margin:** lifts the bar above the edge, for devices that use the edge for their own swipes, like Android. The strip below is black and belongs to the bar, but ignores touches. It is 0 by default. Over a fullscreen app the strip hides together with the bar, and the swipe that shows the bar can start up to 20 px above the strip.
-- **Panels of the desktop:** a panel at the top stays, and windows end below it. The bar covers a panel at the bottom. This can be switched off, then the bar sits above it. The bar never changes the settings of the desktop, so the old panel is back as soon as the bar quits.
+- **Settings** are also in one TOML file, for those who like to edit it. It applies as soon as it is saved, and the popup writes to it.
+- **Nothing of the desktop changes.** The bar never edits the settings of the desktop, its panels or its shortcuts. It only lies on top and reserves its space, so quitting or removing it leaves the desktop as it was.
+- **Bottom margin:** lifts the bar above the edge, for devices that use the edge for their own swipes, like Android. The strip below continues the background of the bar, but ignores touches. It is 0 by default. Over a fullscreen app the strip hides together with the bar, and the swipe that shows the bar can start up to 20 px above the strip.
+- **Panels of the desktop:** they all stay, and windows end at them. The bar sits right above a panel at the bottom. A setting lets the bar cover that panel instead, without changing it.
 - **On-screen keyboard:** the bar stays visible right above it.
 - **Desktops view:** each window is a simple drawing in its real place, an outline with its icon and title, because desktops don't draw the windows of the other virtual desktops.
 - **Vibration** works by itself where the device allows it, and can be switched off.
@@ -173,7 +207,7 @@ The first version runs on X11, on XFCE in Termux with Termux:X11 in direct touch
 
 ## Values
 
-The sizes and times to tune are in `ui/config.js`. They are starting points for a real device: to try another value, add it to the address of the prototype, like `?stepPx=20&tapWaitMs=300`. The fixed sizes of the look (gaps, titles, outlines, icons) are in `ui/apps.js`, `ui/desktops.js` and `ui/bar.css`.
+The sizes and times to tune are in `ui/config.js`. They are starting points for a real device: to try another value, add it to the address of the prototype, like `?stepPx=20&tapWaitMs=300`. The fixed sizes of the look are in `ui/apps.js`, `ui/popup.js`, `ui/desktops.js`, `ui/bar.css` and `ui/popup.css`. What makes a style is in `ui/transparent.css` and `ui/tiles.css` (light and dark).
 
 ## Open questions
 

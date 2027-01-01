@@ -365,7 +365,7 @@ test('triple tap: off at first, remembered after every reload', async t => {
     [false, true, true],
     'the address has no say',
   )
-  same(await page.evaluate(() => Object.keys(localStorage)), ['alwaysShowApps'], 'nothing else is stored')
+  same(await page.evaluate(() => Object.keys(localStorage)), ['settings'], 'nothing else is stored')
 })
 
 test('triple tap: looks and behaves like after a reload with the same setting', async t => {

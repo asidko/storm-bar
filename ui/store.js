@@ -1,12 +1,14 @@
+import { load } from './settings.js'
+
 export const html = htm.bind(React.createElement)
 
 const root = ReactDOM.createRoot(document.querySelector('main'))
 let App
 
 export let state = {
+  ...load(),
   w: 0,
   h: 0,
-  alwaysShowApps: localStorage.alwaysShowApps === 'true',
   desktop: 0,
   windows: [],
   view: null,

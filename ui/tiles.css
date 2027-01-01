@@ -1,0 +1,223 @@
+[data-style='light'] {
+  --sheet: #fff7f6;
+  --sheet-shadow: 0 -6px 22px rgb(60 10 30 / 0.18);
+  --key: #fbdcde;
+  --on-key: #47101d;
+  --icon-fill: rgb(255 255 255 / 0.6);
+  --accent: #ff4264;
+  --on-accent: #2b0010;
+}
+
+[data-style='light'][data-screen='eink'],
+[data-style='dark'][data-screen='eink'] .desktops {
+  --sheet: #fff;
+  --sheet-shadow: 0 0 0 2px #000;
+  --key: #cfcfcf;
+  --on-key: #000;
+  --icon-fill: #fff;
+  --accent: #000;
+  --on-accent: #fff;
+}
+
+[data-style='dark'] {
+  --sheet: #18222c;
+  --sheet-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 -6px 22px rgb(4 8 16 / 0.4);
+  --key: #2d3b49;
+  --on-key: #e4ebf1;
+  --icon-fill: rgb(255 255 255 / 0.16);
+  --accent: #ff5c78;
+  --on-accent: #2b0010;
+
+  &[data-screen='eink'] {
+    --sheet: #000;
+    --sheet-shadow: 0 0 0 2px #fff;
+    --key: #484848;
+    --on-key: #fff;
+    --icon-fill: #000;
+    --accent: #fff;
+    --on-accent: #000;
+
+    .bar {
+      --contour: #fff;
+    }
+  }
+}
+
+:is([data-style='light'], [data-style='dark']) {
+  --popup-shadow: 0 8px 30px rgb(10 8 20 / 0.3);
+  --groove: var(--key);
+  --knob: #fff;
+
+  .bar,
+  .desktops {
+    color: var(--on-key);
+  }
+
+  .bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: 24px 24px 0 0;
+    background: var(--sheet);
+    box-shadow: var(--sheet-shadow);
+  }
+
+  &[data-screen='normal'] .desktops ~ .bar::before {
+    box-shadow: none;
+  }
+
+  .bar > button svg {
+    stroke-width: 2.3;
+    fill: var(--icon-fill);
+  }
+
+  .bar > [aria-label='back'] svg {
+    fill: none;
+  }
+
+  .bar > button::after {
+    inset: 4px 2px 5px;
+    border-radius: 9px;
+    background: var(--key);
+  }
+
+  .bar > [aria-label='home']::after {
+    left: 8px;
+    border-radius: 19px 9px 9px 19px;
+  }
+
+  .bar > [aria-label='back']::after {
+    right: 8px;
+    border-radius: 9px 19px 19px 9px;
+  }
+
+  .bar > button:has(+ .pressed)::after {
+    right: 8px;
+  }
+
+  .bar > .pressed + button::after {
+    left: 8px;
+  }
+
+  .bar > .pressed {
+    color: var(--on-accent);
+  }
+
+  .bar > .pressed::after {
+    inset-inline: -4px;
+    border-radius: 20px;
+    background: var(--accent);
+  }
+
+  .bar > .pressed:is([aria-label='home'], [aria-label='back'])::after {
+    inset-inline: 6px;
+  }
+
+  .apps > button::before {
+    width: min(40px, 100% - 2px);
+    aspect-ratio: 1;
+    border-radius: 32%;
+    background: var(--key);
+  }
+
+  .apps > .picked:not(:has(.closing))::before {
+    background: var(--accent);
+  }
+
+  .gear.picked {
+    color: var(--on-accent);
+  }
+
+  .popup {
+    border-radius: 24px;
+    background: var(--sheet);
+    box-shadow: var(--popup-shadow);
+  }
+
+  .tile .icon {
+    transform: scale(0.82);
+  }
+
+  .tile b {
+    background: var(--on-key);
+    color: var(--sheet);
+    box-shadow: 0 0 0 2px var(--sheet);
+  }
+
+  .tile.closing {
+    border-radius: 11px;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .titles > button::before {
+    inset-block: 2px;
+    border-radius: 7px;
+    background: var(--key);
+  }
+
+  .titles > :last-child::before {
+    border-radius: 17px 17px 7px 7px;
+  }
+
+  .titles > :only-child::before {
+    border-radius: 17px;
+  }
+
+  .bar:not(:has(.closing)) .titles > .picked:not(:only-child) {
+    color: var(--on-accent);
+  }
+
+  .bar:not(:has(.closing)) .titles > .picked:not(:only-child)::before {
+    border-radius: 17px;
+    background: var(--accent);
+  }
+
+  .desktops {
+    background: var(--sheet);
+  }
+
+  .card > b {
+    right: calc(100% + 8px);
+    width: 36px;
+    border-radius: 12px;
+    background: var(--key);
+    font-size: 16px;
+    line-height: 36px;
+  }
+
+  .card.picked > b {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .crop {
+    border-radius: 9px;
+    transition: border-radius var(--motion) var(--ease);
+  }
+
+  .card.picked > .crop {
+    border-radius: 26px;
+  }
+
+  &[data-screen='eink'] {
+    --popup-shadow: var(--sheet-shadow);
+    --knob: var(--on-key);
+
+    .bar > .pressed svg {
+      fill: none;
+    }
+
+    .apps > .picked:not(:has(.closing))::before,
+    .bar:not(:has(.closing)) .titles > .picked:not(:only-child)::before {
+      border: 3px solid var(--on-key);
+      background: var(--sheet);
+    }
+
+    .gear.picked,
+    .bar:not(:has(.closing)) .titles > .picked:not(:only-child) {
+      color: var(--on-key);
+    }
+  }
+}

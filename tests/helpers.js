@@ -69,17 +69,30 @@ const sound = (a, what = 'row', carried = false) => {
     what + ': titles stacked on the row',
     a.titles,
   )
+  if (a.popup) {
+    ok(near(a.popup.y + a.popup.h, a.bar.y - 6, 0.6), what + ': the settings are right above the row', [a.popup, a.bar])
+    ok(a.popup.y >= 0 && a.popup.x >= 0 && a.popup.x + a.popup.w <= a.screen.w, what + ': the settings fit', a.popup)
+  }
+  const last = centerOf(a.gear)
+  ok(
+    a.gear.x + a.gear.w <= a.screen.w - 1.5 && icons.every(k => k.x + k.w + 3.5 <= a.gear.x),
+    what + ': the gear comes last',
+    [icons, a.gear],
+  )
+  const inLine = icons.length - names(a).indexOf(above(a)) <= 2
+  if (!icons.length || inLine) ok(near(last, centerOf(a.buttons[3])), what + ': the gear above Back', a.gear)
   if (!icons.length) return
   ok(above(a), what + ': one icon above Multitasking', icons)
   const first = names(a).indexOf(above(a))
   ok(first < 2 && (!first || above(a, 0) === names(a)[0]), what + ': the previous one above Home', icons)
-  const gaps = icons.slice(first + 1).map((k, i) => centerOf(k) - centerOf(icons[first + i]))
+  const centers = [...icons.slice(first).map(centerOf), ...(inLine ? [] : [last])]
+  const gaps = centers.slice(1).map((x, i) => x - centers[i])
   ok(
     gaps.every(g => near(g, gaps[0], 0.2)),
     what + ': evenly spaced',
     gaps,
   )
-  if (icons.length - first <= 3)
+  if (inLine)
     ok(
       icons.every((k, i) => near(centerOf(k), centerOf(a.buttons[i + 1 - first]))),
       what + ': in line with the buttons',
@@ -96,6 +109,28 @@ const openRow = async ({ h, b, s }) => {
   return a
 }
 const iconOf = (mid, app) => mid(`.app:has(.${app}) .icon`)
+const openSettings = async t => {
+  await openRow(t)
+  await t.h.tap(...(await t.mid('.gear .tile')))
+  const a = await t.s()
+  same([a.view, a.gear.picked, Boolean(a.popup)], ['apps', true, true], 'settings open')
+  return a
+}
+const change = (page, settings) =>
+  page.evaluate(async settings => {
+    const { act } = await import(new URL('store.js', location.href).href)
+    act(s => ({ ...s, ...settings }))
+  }, settings)
+const crosses = page =>
+  page.evaluate(
+    () => [...document.querySelectorAll('.cross')].filter(e => getComputedStyle(e).display !== 'none').length,
+  )
+const highlighted = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.titles > button')].map(
+      el => getComputedStyle(el, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)',
+    ),
+  )
 const openTitles = async t => {
   await openRow(t)
   await t.h.tap(...(await iconOf(t.mid, 'terminal')))
@@ -170,6 +205,10 @@ module.exports = {
   openRow,
   iconOf,
   openTitles,
+  openSettings,
+  change,
+  crosses,
+  highlighted,
   closeRow,
   flickIcon,
   slideUp,

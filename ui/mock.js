@@ -7,7 +7,6 @@ const titlePx = 26
 
 const apps = {
   terminal: {
-    icon: 'M4 7l5 5-5 5M12 17h8',
     pages: {
       '~': ['$ ls', 'Documents  Music', 'Pictures  projects', '$ cd projects'],
       '~/projects': ['$ ls', 'storm-bar', '$ cd storm-bar'],
@@ -15,7 +14,6 @@ const apps = {
     },
   },
   thunar: {
-    icon: 'M3 6h6l2 3h10v10H3z',
     pages: {
       Home: ['Documents', 'Music', 'Pictures', 'projects'],
       Documents: ['Letters', 'Recipes', 'Travel'],
@@ -23,7 +21,6 @@ const apps = {
     },
   },
   web: {
-    icon: 'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
     pages: {
       'Start page': ['News', 'Weather', 'Maps'],
       News: ['Storm passes the coast', 'Old lighthouse opens again', 'Ferry is back on time'],
@@ -31,7 +28,6 @@ const apps = {
     },
   },
   mousepad: {
-    icon: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
     pages: {
       'Shopping.txt': ['Milk', 'Bread', 'Apples'],
       'Ideas.txt': ['A bar for one thumb', 'Small moves', 'No waiting'],
@@ -39,7 +35,6 @@ const apps = {
     },
   },
   parole: {
-    icon: 'M7 4l13 8-13 8z',
     pages: {
       'Harbor.mp4': 'M50 58h60l-10 14H60zM80 58V12l28 38H80M8 84q18-9 36 0t36 0 36 0 36 0',
       'Storm.mp4': 'M56 46a12 12 0 010-24 18 18 0 0134-6 15 15 0 0116 30zM82 50L72 62h12l-8 12M8 84q18-9 36 0t36 0 36 0 36 0',
@@ -47,7 +42,6 @@ const apps = {
     },
   },
   settings: {
-    icon: 'M4 7h8M18 7h2M15 4v6M4 17h2M12 17h8M9 14v6',
     pages: {
       'All settings': ['Display', 'Keyboard', 'Sound'],
       Display: ['Resolution', 'Scale', 'Night light'],
@@ -99,7 +93,7 @@ export const openSomeApps = s =>
 export const pageTitle = win => pagesOf(win.app)[win.page][0]
 
 export const Icon = ({ app }) => html`
-  <span class=${`icon ${app}`}><svg viewBox="0 0 24 24"><path d=${apps[app].icon} /></svg></span>
+  <span class=${`icon ${app}`}></span>
 `
 
 export const Title = ({ win, children }) => html`
@@ -139,11 +133,11 @@ const Page = React.memo(({ id, app, page, fullscreen }) => {
 })
 
 const Window = React.memo(({ win, active, layer }) => {
-  const { id, x, y, w, h, fullscreen } = win
+  const { id, x, y, w, h, part, fullscreen } = win
   const style = fullscreen ? { inset: 0, zIndex: layer } : { left: x, top: y, width: w, height: h, zIndex: layer }
   return html`
     <section
-      class=${`window ${active ? 'active' : ''} ${fullscreen ? 'fullscreen' : ''}`}
+      class=${`window ${active ? 'active' : ''} ${part ? `snapped ${part}` : ''} ${fullscreen ? 'fullscreen' : ''}`}
       style=${style}
       onPointerDownCapture=${() => act(focus, id)}
     >
@@ -176,8 +170,7 @@ const Icons = React.memo(
 export const Desktop = ({ s, desktop }) => {
   const shown = s.windows.filter(win => win.desktop === desktop && !win.hidden)
   return html`
-    <div class=${`desktop ${shown[0]?.fullscreen ? 'covered' : ''}`}>
-      <b class="wallpaper">${desktop + 1}</b>
+    <div class=${`desktop ${shown[0]?.fullscreen ? 'covered' : ''}`} data-desktop=${desktop + 1}>
       <${Icons} />
       ${shown
         .map((win, i) => html`<${Window} key=${win.id} win=${win} active=${!i} layer=${shown.length - i} />`)
@@ -185,3 +178,18 @@ export const Desktop = ({ s, desktop }) => {
     </div>
   `
 }
+
+const grays = Array.from({ length: 16 }, (_, level) => 0.12 + (level / 15) * 0.82).join(' ')
+
+export const EinkPanel = () => html`
+  <svg width="0" height="0" style=${{ position: 'absolute' }}>
+    <filter id="eink" colorInterpolationFilters="sRGB">
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer>
+        <feFuncR type="discrete" tableValues=${grays} />
+        <feFuncG type="discrete" tableValues=${grays} />
+        <feFuncB type="discrete" tableValues=${grays} />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+`

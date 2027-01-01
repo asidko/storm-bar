@@ -1,0 +1,150 @@
+.popup {
+  position: absolute;
+  right: 5px;
+  bottom: calc(2 * var(--row) + 6px);
+  isolation: isolate;
+  width: min(100% - 10px, 372px);
+  font-size: 14px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--line);
+  padding: 0 4px 0 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.setting button {
+  position: relative;
+  height: 100%;
+}
+
+.options,
+.steps {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.options {
+  padding: 0 3px;
+}
+
+.options::before,
+.options > ::before,
+.steps > button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+
+.options::before {
+  inset: 5px 0;
+  border-radius: 17px;
+  background: var(--groove);
+}
+
+.options > button {
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.options > ::before {
+  inset: 8px 0;
+  border-radius: 14px;
+}
+
+.options > .chosen {
+  color: var(--on-accent);
+}
+
+.options > .chosen::before {
+  background: var(--accent);
+}
+
+.steps > button {
+  width: 40px;
+}
+
+.steps > button::before {
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--groove);
+  transform: translate(-50%, -50%);
+}
+
+.steps svg {
+  width: 18px;
+}
+
+.steps > .useless {
+  opacity: 0.35;
+}
+
+.steps > span {
+  width: 52px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.switch {
+  width: 58px;
+}
+
+.switch::before,
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border-radius: 14px;
+  transform: translateY(-50%);
+  transition: var(--motion) var(--ease);
+  transition-property: left, background-color;
+}
+
+.switch::before {
+  left: 5px;
+  width: 48px;
+  height: 28px;
+  background: var(--groove);
+}
+
+.switch::after {
+  left: 9px;
+  width: 20px;
+  height: 20px;
+  background: var(--knob);
+  box-shadow: 0 1px 4px rgb(10 16 40 / 0.3);
+}
+
+.switch.on::before {
+  background: var(--accent);
+}
+
+.switch.on::after {
+  left: 29px;
+}
+
+[data-screen='eink'] {
+  .options::before,
+  .steps > button::before,
+  .switch::before {
+    border: 1.5px solid currentColor;
+  }
+
+  .switch::after {
+    box-shadow: none;
+  }
+
+  .switch.on::after {
+    background: var(--on-accent);
+  }
+}

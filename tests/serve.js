@@ -3,7 +3,7 @@ const { createServer } = require('node:http')
 const { extname, join, normalize } = require('node:path')
 
 const ui = join(__dirname, '..', 'ui')
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
 
 const serve = async () => {
   const server = createServer(async (request, response) => {
@@ -11,7 +11,7 @@ const serve = async () => {
     const file = join(ui, normalize(pathname.endsWith('/') ? `${pathname}index.html` : pathname))
     try {
       const body = await readFile(file)
-      response.writeHead(200, { 'Content-Type': types[extname(file)] }).end(body)
+      response.writeHead(200, { 'Content-Type': types[extname(file)], 'Cache-Control': 'max-age=600' }).end(body)
     } catch {
       response.writeHead(404).end()
     }

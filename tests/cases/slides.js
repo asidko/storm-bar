@@ -24,6 +24,7 @@ const {
   slideLeft,
   quickLeft,
   quickUp,
+  highlighted,
 } = require('../helpers')
 
 const WAYS = {
@@ -381,20 +382,14 @@ test('slide: further up goes through the windows of the app, the picked title is
     'from the bottom up',
     a.titles,
   )
-  const frame = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('.titles > button')].map(
-        el => getComputedStyle(el).borderTopColor === 'rgb(255, 255, 255)',
-      ),
-    )
   const size = a.bar
-  same(await frame(), [true, false, false, false], 'framed')
+  same(await highlighted(page), [true, false, false, false], 'framed')
   await h.slide(0, -23, 200)
   same((await s()).picked, 'Terminal 4', 'not yet at 23 px')
   await h.slide(0, -2, 40)
   a = await s()
   same(
-    [a.picked, await frame(), a.bar],
+    [a.picked, await highlighted(page), a.bar],
     ['Terminal 3', [false, true, false, false], size],
     'one up, nothing else moves',
   )
@@ -549,7 +544,7 @@ test('one app: its icon is above the button, both slides and the double tap go t
   }
 })
 
-test('no apps: nothing opens and nothing breaks', async t => {
+test('no apps: the row has only the gear, and nothing breaks', async t => {
   const { h, b, s } = t
   await openRow(t)
   for (const [app, left] of [
@@ -568,18 +563,23 @@ test('no apps: nothing opens and nothing breaks', async t => {
     )
     same([a.view, Boolean(a.row)], [left ? OPEN : null, ON || left > 0], 'open until the last one')
   }
-  const none = async what => {
+  const none = async (what, view) => {
     const a = await s()
-    same([a.view, Boolean(a.row), a.titles.length], [null, ON, 0], what)
+    same([a.view, Boolean(a.row), a.apps.length, a.titles.length], [view, ON || Boolean(view), 0, 0], what)
+    if (a.row) sound(a, what)
   }
   await h.tap(...b.multitasking)
-  await none('tap')
+  await none('tap', OPEN)
+  await h.wait()
+  await h.tap(...b.multitasking)
+  await none('second tap', null)
   await h.wait()
   await flip(h, b)
-  await none('double tap')
+  await none('double tap', null)
   await quickLeft(t)
+  await none('quick slide', OPEN)
   await slideUp(t)
-  await none('slide')
+  await none('slide', OPEN)
   await h.slide(30, 0, 200)
   await h.up()
   for (const n of [1, 2, 3]) {

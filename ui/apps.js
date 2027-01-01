@@ -1,14 +1,20 @@
-import { closeView, openWindow, showApps, showPicked, tick } from './bar.js'
+import { closeView, keepBar, lineHeight, openWindow, showApps, showPicked, tick } from './bar.js'
 import { config } from './config.js'
 import { direction } from './gestures.js'
 import { Icon, pageTitle, Title } from './mock.js'
 import { press } from './pointer.js'
+import { Popup } from './popup.js'
 import { act, html } from './store.js'
 import { closeApp, columnAboveButton, columnsByApp, current } from './windows.js'
 
 const titleMaxPx = 32
+const rowEndPx = 8
 
-const unpick = s => (s.view ? showApps(s) : s)
+const gear =
+  'M10.2 5.3 L10.4 2.9 L13.6 2.9 L13.8 5.3 L15.4 6 L17.3 4.5 L19.5 6.7 L18 8.6 L18.7 10.2 L21.1 10.4 L21.1 13.6 L18.7 13.8 L18 15.4 L19.5 17.3 L17.3 19.5 L15.4 18 L13.8 18.7 L13.6 21.1 L10.4 21.1 L10.2 18.7 L8.6 18 L6.7 19.5 L4.5 17.3 L6 15.4 L5.3 13.8 L2.9 13.6 L2.9 10.4 L5.3 10.2 L6 8.6 L4.5 6.7 L6.7 4.5 L8.6 6 Z M15 12 Q15 13.2 14.1 14.1 Q13.2 15 12 15 Q10.8 15 9.9 14.1 Q9 13.2 9 12 Q9 10.8 9.9 9.9 Q10.8 9 12 9 Q13.2 9 14.1 9.9 Q15 10.8 15 12 Z'
+
+const unpick = s => (s.view && s.windows.length ? showApps(s) : closeView(s))
+const switchSettings = s => (s.view?.settings ? showApps(s) : { ...s, view: { kind: 'apps', settings: true } })
 
 const carry = (tile, app) => {
   const rise = ({ origin, last }) => Math.max(origin.y - config.swipeStartPx - last.y, 0)
@@ -52,7 +58,7 @@ const pressTitle = (event, win, picked) =>
   press(event, { priority: 1, start: () => act(showPicked, 'apps', picked), tap: () => openWindow(win.id) })
 
 const Titles = ({ s, column, picked }) => {
-  const height = Math.min(titleMaxPx, Math.floor((s.h - 3 * config.rowPx) / column.length))
+  const height = lineHeight(s, column.length, titleMaxPx)
   return html`
     <div class="titles">
       ${column.map(
@@ -71,12 +77,24 @@ const Titles = ({ s, column, picked }) => {
   `
 }
 
-const placeOf = (s, index, above, count) => {
+const placeOf = (s, index, above, apps) => {
   const buttonPx = s.w / 4
   if (index < above) return { left: 0, width: buttonPx }
-  const width = Math.min(buttonPx, (2.5 * buttonPx) / (count - above - 0.5))
+  const cells = apps + 1 - above
+  const width = cells > 3 ? (2.5 * buttonPx - rowEndPx) / (cells - 0.5) : buttonPx
   return { left: 1.5 * buttonPx + (index - above - 0.5) * width, width }
 }
+
+const Gear = ({ picked, place }) => html`
+  <button
+    class=${picked ? 'gear picked' : 'gear'}
+    aria-label="settings"
+    style=${place}
+    onPointerDown=${event => press(event, { priority: 1, start: keepBar, tap: () => act(switchSettings) })}
+  >
+    <div class="tile"><svg viewBox="0 0 24 24"><path d=${gear} /></svg></div>
+  </button>
+`
 
 export const AppRow = ({ s }) => {
   const isOpen = s.view?.kind === 'apps'
@@ -87,6 +105,7 @@ export const AppRow = ({ s }) => {
   return html`
     ${isOpen && html`<div class="outside" onPointerDown=${event => press(event, { tap: () => act(closeView) })}></div>`}
     ${picked && html`<${Titles} s=${s} column=${columns[picked.column]} picked=${picked} />`}
+    ${isOpen && s.view.settings && html`<${Popup} s=${s} />`}
     <div class="apps">
       ${columns.map((column, i) => {
         const [win] = column
@@ -105,6 +124,7 @@ export const AppRow = ({ s }) => {
           </button>
         `
       })}
+      <${Gear} picked=${s.view?.settings} place=${placeOf(s, Math.max(columns.length, above + 2), above, columns.length)} />
     </div>
   `
 }

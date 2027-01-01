@@ -19,12 +19,14 @@ const randomFrom = seed => {
 const centerOf = ({ x, y, w, h }) => [x + w / 2, y + h / 2]
 
 const placeOn = (a, random) => {
-  const { screen, buttons, apps, titles, windows } = a
+  const { screen, buttons, apps, titles, windows, gear, popup } = a
   const places = {
     button: () => centerOf(random.one(buttons)),
     multitasking: () => [screen.w * 0.375 + random.between(-25, 25), screen.h - random.between(4, 44)],
     app: () => centerOf(random.one(apps).icon),
     title: () => centerOf(random.one(titles)),
+    gear: () => centerOf(gear),
+    setting: () => [popup.x + random.between(4, popup.w - 4), popup.y + random.between(4, popup.h - 4)],
     header: () => [windows[0].x + random.between(10, windows[0].w - 10), windows[0].y + 12],
     icon: () => [random.between(2, screen.w - 2), screen.h - a.reserved - random.between(30, 130)],
     edge: () => [random.between(2, screen.w - 2), screen.h + random.between(-8, 12)],
@@ -35,6 +37,8 @@ const placeOn = (a, random) => {
   if (apps.length) kinds.push('app', 'app', 'app')
   if (titles.length) kinds.push('title', 'title')
   if (windows.length) kinds.push('header')
+  if (gear) kinds.push('gear')
+  if (popup) kinds.push('setting', 'setting', 'setting', 'setting')
   const kind = random.one(kinds)
   const [x, y] = places[kind]()
   return { kind, x: screen.x + x, y: screen.y + y }
@@ -104,12 +108,11 @@ const gesture = async ({ h, mode }, a, random) => {
 
 const readState = async () => {
   const { state } = await import(new URL('store.js', location.href).href)
-  const { windows, w, alwaysShowApps } = state
+  const remembered = Object.entries(JSON.parse(localStorage.settings ?? '{}'))
   return {
-    windows,
-    w,
-    alwaysShowApps,
-    remembered: localStorage.alwaysShowApps,
+    windows: state.windows,
+    w: state.w,
+    forgotten: remembered.filter(([name, value]) => state[name] !== value).map(([name]) => name),
     inTheAir: [...document.querySelectorAll('.tile')].some(
       tile => tile.style.transform || tile.classList.contains('closing'),
     ),
@@ -126,8 +129,8 @@ const problemsOf = (a, state) => {
   check(!a.bar?.pressed, `button stuck: ${a.bar?.pressed}`)
   check(a.view !== 'desktops', 'desktops stuck')
   check(!a.bar || Boolean(a.row) === (always || a.view === 'apps'), 'row wrongly shown or hidden')
-  check(always || a.view !== 'apps' || a.apps.length, 'row open without apps')
-  check(!always || a.view !== 'apps' || a.titles.length, 'open without titles')
+  check(!always || a.view !== 'apps' || a.titles.length || a.popup, 'open without titles or settings')
+  check(Boolean(a.popup) === Boolean(a.gear?.picked), 'settings open without the gear')
   check(!a.apps.some(app => app.picked) || a.titles.length > 1, 'pick stuck')
   check(!state.inTheAir, 'icon left in the air')
   check(
@@ -158,7 +161,7 @@ const problemsOf = (a, state) => {
       check(inReach, `${name}: out of reach`)
     }
   }
-  check(!state.remembered || (state.remembered === 'true') === state.alwaysShowApps, 'setting not remembered')
+  check(!state.forgotten.length, `not remembered: ${state.forgotten}`)
   return problems
 }
 

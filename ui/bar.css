@@ -1,7 +1,16 @@
-svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+:root {
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --motion: 180ms;
+}
+
+[data-screen='eink'] {
+  --motion: 0s;
+}
+
+@media (prefers-reduced-motion) {
+  :root {
+    --motion: 0s;
+  }
 }
 
 .bar {
@@ -10,23 +19,27 @@ svg {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #000 padding-box;
-  border-top: 1px solid #fff;
-  color: #fff;
 }
 
 .bar > button {
   position: relative;
-  height: calc(var(--row) - 1px);
+  height: var(--row);
 }
 
 .bar > button svg {
-  width: 26px;
+  width: 24px;
 }
 
-.bar .pressed {
-  background: #fff;
-  color: #000;
+.bar > button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  transition: var(--motion) var(--ease);
+  transition-property: inset, border-radius, background-color, opacity, transform;
+}
+
+.bar > .pressed::after {
+  transition-duration: 0s;
 }
 
 .apps ~ button::before {
@@ -54,22 +67,31 @@ svg {
   height: var(--row);
 }
 
-.app {
+.apps > button {
   position: absolute;
   height: 100%;
 }
 
+.apps > button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  transform: translate(-50%, -50%);
+}
+
 .tile {
   position: relative;
+  display: grid;
+  place-items: center;
   width: min(32px, 100% - 4px);
   aspect-ratio: 1;
-  border-radius: 8px;
 }
 
 .tile .icon {
   width: 100%;
   height: 100%;
-  border-radius: inherit;
 }
 
 .tile b {
@@ -77,41 +99,32 @@ svg {
   top: -6px;
   right: -6px;
   z-index: 2;
-  min-width: 18px;
-  border: 2px solid #000;
+  min-width: 17px;
   border-radius: 9px;
-  background: #fff;
-  color: #000;
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
   text-align: center;
 }
 
-.app.picked .tile {
-  z-index: 1;
-  outline: 4px solid;
-  outline-offset: 2px;
-}
-
-.closing {
-  background: #fff;
+.gear svg {
+  width: 75%;
+  stroke-width: 2;
 }
 
 .cross {
-  color: #000;
+  width: min(22px, 70%);
+  stroke-width: 3;
+  animation: pop var(--motion) var(--ease);
 }
 
-.cross,
-.closing .icon,
-.closing b {
+.tile:not(.closing) .cross,
+.closing > :not(.cross) {
   display: none;
 }
 
-.closing .cross {
-  display: block;
-}
-
 .titles {
+  position: relative;
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column-reverse;
@@ -119,88 +132,65 @@ svg {
 }
 
 .titles > button {
+  position: relative;
   place-items: center stretch;
   text-align: left;
-  border: 3px solid transparent;
-  border-radius: 8px;
 }
 
-.titles > .picked:not(:only-child) {
-  border-color: currentColor;
+.titles > button::before {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  z-index: -1;
 }
 
-.bar:has(.closing) .titles > button {
-  border-color: transparent;
+.titles header {
+  padding-inline: 10px;
+}
+
+.titles .icon {
+  width: 18px;
+  height: 18px;
 }
 
 .page-title {
   flex: 1;
   font-weight: 400;
+  opacity: 0.75;
   text-transform: none;
 }
 
-header {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: capitalize;
+.picked .page-title {
+  opacity: 1;
 }
 
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  color: #fff;
-}
-
-.icon svg {
-  width: 80%;
+.bar:has(.closing) .titles > button {
+  opacity: 0.45;
 }
 
 .desktops {
   position: absolute;
-  inset: 0 0 var(--bar);
+  inset: 0;
   z-index: 1;
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   padding-left: 38px;
   overflow: hidden;
-  background: #fff;
-  color: #000;
+  border-bottom: var(--bar) solid transparent;
 }
 
 .card {
-  --line: 2px;
   position: relative;
-  box-sizing: content-box;
+  z-index: var(--layer);
   max-width: 100%;
-  margin: -2px;
-  border: var(--line) solid #000;
+  transition: height var(--motion) var(--ease);
 }
 
 .card > b {
   position: absolute;
-  top: calc(-1 * var(--line));
-  right: 100%;
-  width: 40px;
-  border: inherit;
-  background: #fff;
-  font-size: 20px;
-  line-height: 36px;
+  top: 0;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -215,19 +205,24 @@ header {
   pointer-events: none;
 }
 
-.card.picked {
-  --line: 5px;
-  z-index: 1;
+[data-screen='eink'] {
+  .page-title {
+    font-weight: 500;
+    opacity: 1;
+  }
+
+  .crop {
+    border: 2px solid #000;
+  }
+
+  .card.picked > .crop {
+    outline: 3px solid #000;
+    outline-offset: 3px;
+  }
 }
 
-.card.picked > b {
-  background: #000;
-  color: #fff;
-}
-
-.card.picked > .crop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2px solid #fff;
+@keyframes pop {
+  from {
+    transform: scale(0.4) rotate(-45deg);
+  }
 }

@@ -314,10 +314,10 @@ test(
 test(
   'a second finger during the last tap does not end the count: triple tap on Multitasking, double tap on Window',
   async t => {
-    const { h, b, s, mid } = t
+    const { h, b, s } = t
     const f = t.h.fingers()
-    const [x, y] = await mid('.screen > .desktop > .wallpaper')
-    const low = [x, y + 150]
+    const { screen } = await s()
+    const low = [screen.x + 4, screen.y + 160]
     const n = async (k, times) => {
       for (let i = 0; i < times; i++) {
         await f.down(1, ...k)

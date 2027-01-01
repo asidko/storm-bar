@@ -155,18 +155,3 @@ test('resize: windows keep their place when the phone changes size', async ({ h,
   const w = a.windows[0]
   ok(near(w.w, a.screen.w) && near(w.y + w.h, a.bar.y), 'still maximized', [w, a.bar])
 })
-
-test('pressed button turns white with a black icon', async ({ h, b, page }) => {
-  const look = n =>
-    page.evaluate(n => {
-      const c = getComputedStyle(document.querySelector(`.bar [aria-label=${n}]`))
-      return [c.backgroundColor, c.color]
-    }, n)
-  for (const name of ['home', 'window', 'back', 'multitasking']) {
-    await h.down(...b[name])
-    same(await look(name), ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'], name)
-    await h.up()
-    same(await look(name), ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'], name + ' released')
-    await h.wait()
-  }
-})

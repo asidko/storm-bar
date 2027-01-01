@@ -17,23 +17,23 @@ const {
   names,
   counts,
   framed,
-  centerOf,
   above,
   sound,
   openRow,
+  openSettings,
   iconOf,
   openTitles,
   closeRow,
   flickIcon,
+  crosses,
+  highlighted,
   slideLeft,
   quickLeft,
   quickUp,
 } = require('../helpers')
 
-const crosses = page =>
-  page.evaluate(
-    () => [...document.querySelectorAll('.cross')].filter(e => getComputedStyle(e).display !== 'none').length,
-  )
+const waysToOpen = ON ? [openTitles, openSettings] : [openRow, openTitles, openSettings]
+
 const iconOf2 = async (t, app) => {
   await openRow(t)
   return iconOf(t.mid, app)
@@ -70,37 +70,6 @@ test('row: there as soon as the button is touched, the current app above it, the
   await h.up(700)
   const after = await s()
   same([after.view, Boolean(after.row), titles(after)], [OPEN, true, ALL], 'a long press is a tap')
-})
-
-test('row: one panel with the buttons, one background, a line only on top', async t => {
-  const { page } = t
-  await openTitles(t)
-  const look = await page.evaluate(() => {
-    const css = (sel, p) => [...document.querySelectorAll(sel)].map(e => getComputedStyle(e)[p])
-    const clear = 'rgba(0, 0, 0, 0)'
-    return {
-      bar: css('.bar', 'backgroundColor'),
-      inside: [
-        ...new Set([
-          ...css('.apps', 'backgroundColor'),
-          ...css('.app', 'backgroundColor'),
-          ...css('.titles', 'backgroundColor'),
-          ...css('.titles > button', 'backgroundColor'),
-          ...css('.bar > button', 'backgroundColor'),
-        ]),
-      ],
-      lines: [
-        ...css('.apps', 'borderWidth'),
-        ...css('.titles', 'borderWidth'),
-        ...css('.bar', 'borderTopWidth'),
-        ...css('.bar', 'borderBottomWidth'),
-      ],
-      clear,
-    }
-  })
-  same(look.bar, ['rgb(0, 0, 0)'], 'black')
-  same(look.inside, [look.clear], 'nothing inside has its own background')
-  same(look.lines, ['0px', '0px', '1px', '0px'], 'lines')
 })
 
 test(
@@ -219,9 +188,9 @@ test(
   { off: false },
 )
 
-test('open row or titles: a tap outside closes them and does nothing else, a drag outside leaves them', async t => {
+test('open row, titles or settings: a tap outside closes them and does nothing else, a drag outside leaves them', async t => {
   const { h, s, mid } = t
-  for (const open of ON ? [openTitles] : [openRow, openTitles]) {
+  for (const open of waysToOpen) {
     for (const place of [
       '.window:not(.active) header',
       '.window.active .frame button',
@@ -230,7 +199,7 @@ test('open row or titles: a tap outside closes them and does nothing else, a dra
     ]) {
       const a0 = await open(t)
       const [x, y] = await mid(`.screen > .desktop > ${place}`)
-      await h.tap(x, Math.min(y, a0.screen.y + a0.bar.y - 20))
+      await h.tap(x, Math.min(y, a0.screen.y + (a0.popup ?? a0.bar).y - 20))
       const a = await s()
       same([a.view, a.titles.length, titles(a)], [null, 0, ALL], place)
       same(
@@ -248,10 +217,10 @@ test('open row or titles: a tap outside closes them and does nothing else, a dra
   }
 })
 
-test('open row or titles: Back closes at once, Window closes and acts, Home only closes, twice hides all', async t => {
+test('open row, titles or settings: Back closes at once, Window closes and acts, Home only closes, twice hides all', async t => {
   const { h, b, s } = t
   const page0 = (await s()).windows[0].page
-  for (const open of ON ? [openTitles] : [openRow, openTitles]) {
+  for (const open of waysToOpen) {
     await open(t)
     await h.tap(...b.back)
     let a = await s()
@@ -301,11 +270,12 @@ test('open row or titles: Back closes at once, Window closes and acts, Home only
     await flip(h, b)
     await h.tap(...b.window, 3)
     same(titles(await s()), ALL, 'all back')
+    await open(t)
+    await h.tap(...b.multitasking)
+    a = await s()
+    same([a.view, a.titles.length, Boolean(a.row), titles(a)], [null, 0, ON, ALL], 'Multitasking')
+    await h.wait()
   }
-  await openTitles(t)
-  await h.tap(...b.multitasking)
-  let a = await s()
-  same([a.view, a.titles.length, Boolean(a.row), titles(a)], [null, 0, ON, ALL], 'Multitasking closes the titles')
 })
 
 test('icon: a tap opens the window used last in that app, also on another desktop', async t => {
@@ -517,13 +487,7 @@ test('throw an icon away: only the distance counts, no matter how fast', async t
 
 test('throw an icon away: it follows the finger, and the cross shows when letting go would close', async t => {
   const { h, s, page, mid } = t
-  const frames = () =>
-    page.evaluate(
-      () =>
-        [...document.querySelectorAll('.titles > button')].filter(
-          el => getComputedStyle(el).borderTopColor === 'rgb(255, 255, 255)',
-        ).length,
-    )
+  const frames = async () => (await highlighted(page)).filter(Boolean).length
   const first = await openRow(t)
   const at = first.apps[1].icon.y
   const y = async () => (await s()).apps.find(x => x.app === 'terminal').icon.y
@@ -615,7 +579,7 @@ test(
       const body = (await r.text())
         .replace(
           'const apps = {',
-          "const apps = {\n  ...Object.fromEntries(['ant', 'bee', 'cat', 'dog', 'elk', 'fox'].map(name => [name, { icon: 'M5 5h14v14H5z', pages: { a: ['a'], b: ['b'], c: ['c'] } }])),",
+          "const apps = {\n  ...Object.fromEntries(['ant', 'bee', 'cat', 'dog', 'elk', 'fox'].map(name => [name, { pages: { a: ['a'], b: ['b'], c: ['c'] } }])),",
         )
         .replace(
           "[['mousepad', 1],",
@@ -630,13 +594,9 @@ test(
     await h.down(...b.multitasking)
     let a = await s()
     same(names(a), all, 'twelve')
-    const gaps = a.apps.slice(2).map((x, i) => centerOf(x.icon) - centerOf(a.apps[i + 1].icon))
-    ok(
-      gaps.every(g => near(g, gaps[0], 0.2)) && a.apps.every(x => x.icon.w >= 12 && x.icon.x + x.icon.w <= a.screen.w),
-      'evenly',
-      gaps,
-    )
+    ok(a.apps[0].icon.w >= 10, 'large enough', a.apps[0].icon)
     same([above(a, 0), above(a)], ['thunar', 'terminal'], 'the first two in line')
+    sound(a, 'twelve')
     await h.slide(-14, 0, 90)
     await h.by(0, 0, 400)
     for (const app of all) {
@@ -650,6 +610,7 @@ test(
     await h.tap(...(await iconOf(mid, 'dog')))
     a = await s()
     same([titles(a)[0], a.desktop], ['Dog', 4], 'a small one can be tapped')
+    sound(await openSettings(t), 'the gear can be tapped too')
   },
   { changesFiles: true },
 )

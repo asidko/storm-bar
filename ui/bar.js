@@ -1,11 +1,13 @@
 import { config } from './config.js'
 import { appPicker, desktopPicker, isSwipeUp, TapCounter } from './gestures.js'
 import { press } from './pointer.js'
+import { save } from './settings.js'
 import { act, html, state } from './store.js'
 import * as windows from './windows.js'
 
-export const tick = () => navigator.vibrate?.(config.tickMs)
-const pulse = () => navigator.vibrate?.(config.pulseMs)
+const vibrate = ms => state.vibration && navigator.vibrate?.(ms)
+export const tick = () => vibrate(config.tickMs)
+const pulse = () => vibrate(config.pulseMs)
 
 export const closeView = s => ({ ...s, view: null })
 export const showPicked = (s, kind, picked) => ({ ...s, view: { kind, picked } })
@@ -13,16 +15,14 @@ export const openWindow = id => act(s => closeView(windows.focus(s, id)))
 const closeViewOrHide = s => (s.view ? closeView(s) : windows.hideCurrent(s))
 
 export const showApps = s => {
-  if (s.alwaysShowApps || !s.windows.length) return closeView(s)
+  if (s.alwaysShowApps) return closeView(s)
   return { ...s, view: { kind: 'apps', wasOpen: Boolean(s.view) } }
 }
 const closeAppsIfTheyWereOpen = s => (s.view?.wasOpen ? closeView(s) : s)
-const openPreviousApp = s => (s.windows.length ? closeView(windows.previousApp(s)) : s)
-const switchAppRow = s => {
-  const next = windows.toggleAppRow(closeView(s))
-  localStorage.alwaysShowApps = next.alwaysShowApps
-  return next
-}
+const openPreviousApp = s => closeView(s.windows.length ? windows.previousApp(s) : s)
+const switchAppRow = s => save(windows.toggleAppRow(closeView(s)))
+export const lineHeight = (s, count, maxPx, paddingPx = 0) =>
+  Math.min(maxPx, Math.floor((s.h - 3 * config.rowPx - paddingPx) / count))
 
 const turnPage = by => s => windows.turnPage(s, by)
 const afterWait = action => ({ now: closeView, later: action })
@@ -100,6 +100,7 @@ const peek = () => {
   hideTimer = setTimeout(() => act(s => ({ ...s, peeking: false })), config.peekMs)
   if (!state.peeking) act(s => ({ ...s, peeking: true }))
 }
+export const keepBar = () => isFullscreen(state) && peek()
 
 const pressButton = (event, name) =>
   press(event, {
@@ -119,16 +120,17 @@ const pressButton = (event, name) =>
       act(closeView)
     },
     end: () => {
-      if (isFullscreen(state)) peek()
+      keepBar()
       act(s => ({ ...s, pressed: null }))
     },
   })
 
 const icons = {
-  home: 'M4 11.5 12 4l8 7.5V20H4z',
-  multitasking: 'M8 5h8v14H8zM4 8v8M20 8v8',
-  window: 'M4 5h16v14H4zM4 9.5h16',
-  back: 'M15 5l-7 7 7 7',
+  home: 'M4 10.9 Q4 10 4.7 9.4 L10.7 4.3 Q12 3.2 13.3 4.3 L19.3 9.4 Q20 10 20 10.9 L20 17.5 Q20 20 17.5 20 L6.5 20 Q4 20 4 17.5 Z M9.5 16 L14.5 16',
+  multitasking:
+    'M9.5 4.5 L14.5 4.5 Q16.5 4.5 16.5 6.5 L16.5 17.5 Q16.5 19.5 14.5 19.5 L9.5 19.5 Q7.5 19.5 7.5 17.5 L7.5 6.5 Q7.5 4.5 9.5 4.5 Z M3.5 8.5 L3.5 15.5 M20.5 8.5 L20.5 15.5',
+  window: 'M6.5 4.5 L17.5 4.5 Q20.5 4.5 20.5 7.5 L20.5 16.5 Q20.5 19.5 17.5 19.5 L6.5 19.5 Q3.5 19.5 3.5 16.5 L3.5 7.5 Q3.5 4.5 6.5 4.5 Z M3.5 9.5 L20.5 9.5',
+  back: 'M14.5 5.5 L8 12 L14.5 18.5',
 }
 
 export const isBarHidden = s => isFullscreen(s) && !s.view && !s.pressed && !s.peeking

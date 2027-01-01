@@ -198,16 +198,10 @@ const readPage = async () => {
   const text = element => element.textContent.trim()
   const screen = one('.screen')
   const outer = screen.getBoundingClientRect()
-  const line = screen.clientLeft
-  const origin = { x: outer.x + line, y: outer.y + line }
+  const origin = { x: outer.x, y: outer.y }
   const box = element => {
     const { x, y, width, height } = element.getBoundingClientRect()
     return { x: x - origin.x, y: y - origin.y, w: width, h: height }
-  }
-  const inside = element => {
-    const { x, y, w, h } = box(element)
-    const line = element.clientLeft
-    return { x: x + line, y: y + line, w: w - 2 * line, h: h - 2 * line }
   }
   const titleOf = element => {
     const parts = [...element.querySelector('header').children].filter(part => !part.matches('.page-title'))
@@ -216,7 +210,7 @@ const readPage = async () => {
   }
   const windowOf = element => ({
     title: titleOf(element),
-    ...inside(element),
+    ...box(element),
     z: Number(getComputedStyle(element).zIndex),
     active: element.classList.contains('active'),
     page: text(element.querySelector('.history b')),
@@ -240,8 +234,8 @@ const readPage = async () => {
   const titles = all('.titles > button').map(windowTitleOf)
   const pickedDesktop = one('.card.picked > b')
   return {
-    screen: { ...origin, w: outer.width - 2 * line, h: outer.height - 2 * line },
-    desktop: Number(one('.screen > .desktop > .wallpaper').textContent),
+    screen: { ...origin, w: outer.width, h: outer.height },
+    desktop: Number(one('.screen > .desktop').dataset.desktop),
     windows: all('.screen > .desktop > .window')
       .map(windowOf)
       .sort((a, b) => b.z - a.z),
@@ -250,10 +244,12 @@ const readPage = async () => {
     reserved: parseFloat(getComputedStyle(one('.phone')).getPropertyValue('--bar')),
     view: one('.desktops') ? 'desktops' : one('.outside') ? 'apps' : null,
     row: row && box(row),
+    gear: row && { picked: Boolean(one('.gear.picked')), ...box(one('.gear .tile')) },
+    popup: one('.popup') && box(one('.popup')),
     apps: all('.app').map(appOf),
     titles,
     picked: pickedDesktop ? Number(pickedDesktop.textContent) : titles.find(title => title.picked)?.title ?? null,
-    desktopCards: all('.desktops > .card').map(card => ({ n: Number(text(card.querySelector('b'))), ...inside(card) })),
+    desktopCards: all('.desktops > .card').map(card => ({ n: Number(text(card.querySelector('b'))), ...box(card) })),
     buzz: [...buzz],
     seen: [...seenViews],
     times: { ...times },
@@ -270,6 +266,7 @@ const openPage = async (browser, { mode = 'touch', size = 'phone', on = false })
     hasTouch: touch,
     isMobile: touch,
     deviceScaleFactor,
+    reducedMotion: 'reduce',
   })
   const page = await context.newPage()
   const errors = []
@@ -277,7 +274,7 @@ const openPage = async (browser, { mode = 'touch', size = 'phone', on = false })
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && errors.push(message.text()))
   await page.addInitScript(onEveryPage)
-  if (on) await page.addInitScript(() => (localStorage.alwaysShowApps ??= 'true'))
+  if (on) await page.addInitScript(() => (localStorage.settings ??= '{"alwaysShowApps":true}'))
   const devtools = await context.newCDPSession(page)
   return { context, page, errors, devtools, mode, size }
 }

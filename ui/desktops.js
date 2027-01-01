@@ -22,7 +22,7 @@ export const Desktops = ({ s }) => {
           <div
             key=${desktop}
             class=${picked ? 'card picked' : 'card'}
-            style=${{ width, height: picked ? height : strip }}
+            style=${{ width, height: picked ? height : strip, '--whole': `${height}px`, '--layer': picked ? desktops + 1 : desktops - desktop }}
           >
             <b>${desktop + 1}</b>
             <div class="crop">

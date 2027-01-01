@@ -174,6 +174,30 @@ test(
 )
 
 test(
+  'row, on: over a fullscreen app the gear keeps the bar like a button does',
+  async t => {
+    const { h, s, mid } = t
+    await play(t)
+    let a = await s()
+    await h.down(a.screen.x + 100, a.screen.y + a.screen.h - 6)
+    await h.slide(0, -16, 90)
+    await h.up()
+    const gear = await mid('.gear .tile')
+    await h.wait(2000)
+    await h.tap(...gear)
+    await h.wait(3300)
+    ok((await s()).popup, 'the settings stay')
+    await h.tap(...gear)
+    await h.wait(2000)
+    a = await s()
+    same([a.popup, Boolean(a.bar)], [null, true], 'the bar stays a moment longer')
+    await h.wait(1200)
+    ok(!(await s()).bar, 'and hides')
+  },
+  { off: false, slow: true },
+)
+
+test(
   'fullscreen: the row opens over the app, the bar stays with it, and a slide goes away and back',
   async t => {
     const { h, b, s } = t

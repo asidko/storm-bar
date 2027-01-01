@@ -1,10 +1,12 @@
 :root {
-  --ink: #16191d;
-  --metal: #b4bac1;
-  font-family: system-ui, 'Noto Sans', sans-serif;
+  --paper: url(wallpaper.svg);
+  font-family: Inter, 'Adwaita Sans', system-ui, 'Noto Sans', sans-serif;
   font-size: 13px;
   line-height: 1.3;
-  color: var(--ink);
+}
+
+[data-screen='eink'] {
+  --paper: url(wallpaper-eink.svg);
 }
 
 * {
@@ -29,7 +31,7 @@ main {
   height: 100%;
   display: grid;
   place-items: center;
-  background: #eceef3;
+  background: #e7e9ee;
 }
 
 button {
@@ -41,77 +43,45 @@ button {
   color: inherit;
 }
 
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .phone {
-  --chin: 30px;
+  --chin: 11px;
   position: relative;
   height: 80vh;
   height: 80dvh;
   aspect-ratio: 0.49;
   max-width: 94vw;
-  padding: var(--chin) 13px;
-  border-radius: 40px;
-  background: #fff;
+  padding: var(--chin);
+  border-radius: 36px;
+  background: #07090c;
   box-shadow:
-    inset 0 0 0 1px var(--ink),
-    inset 0 0 0 2px #fff,
-    inset 0 0 0 5px var(--metal),
-    inset 0 0 0 6px var(--ink),
-    0 12px 0 -7px #c3c8cf;
-}
-
-.phone::before,
-.phone::after {
-  content: '';
-  position: absolute;
-  right: -3px;
-  width: 4px;
-  border: 1px solid var(--ink);
-  border-left: 0;
-  border-radius: 0 3px 3px 0;
-  background: var(--metal);
-}
-
-.phone::before {
-  top: 17%;
-  height: 11%;
-}
-
-.phone::after {
-  top: 31%;
-  height: 6%;
-}
-
-.speaker {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  width: 52px;
-  height: 5px;
-  margin-left: -26px;
-  border-radius: 3px;
-  background: #3f454c;
-}
-
-.speaker::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: 66px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #3f454c;
+    inset 0 0 0 2px #3b414b,
+    0 24px 60px -12px rgb(20 28 50 / 0.45);
 }
 
 .screen {
   position: relative;
-  box-sizing: content-box;
   height: 100%;
-  margin: -2px;
   overflow: hidden;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--ink);
+  border-radius: 26px;
+}
+
+.screen::before,
+.picture .desktop {
+  background: var(--paper) 50% 100% / cover;
+}
+
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .desktop {
@@ -119,7 +89,6 @@ button {
   inset: 0 0 var(--bar);
   isolation: isolate;
   overflow: hidden;
-  background: #d2e0e9;
 }
 
 .desktop.covered,
@@ -127,91 +96,124 @@ button {
   bottom: 0;
 }
 
-.wallpaper {
-  position: absolute;
-  top: 8%;
-  width: 100%;
-  text-align: center;
-  font-size: 160px;
-  line-height: 1;
-  color: #aac0cc;
-}
-
-.picture .wallpaper {
-  display: none;
-}
-
 .icons {
   position: absolute;
-  inset: auto 0 12px;
+  inset: auto 0 18px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px 0;
+  gap: 18px 0;
 }
 
 .icons > div {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  font-weight: 600;
+  gap: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgb(10 16 40 / 0.6);
   text-transform: capitalize;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: 50% / contain no-repeat;
 }
 
 .icons .icon {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
 }
 
-.icons .icon svg {
-  width: 74%;
+.icon.terminal { background-image: url(icons/terminal.svg); }
+.icon.thunar { background-image: url(icons/thunar.svg); }
+.icon.web { background-image: url(icons/web.svg); }
+.icon.mousepad { background-image: url(icons/mousepad.svg); }
+.icon.parole { background-image: url(icons/parole.svg); }
+.icon.settings { background-image: url(icons/settings.svg); }
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 6px;
+  font-weight: 600;
+  text-transform: capitalize;
 }
 
-.icon.terminal { background: #1e2328; }
-.icon.thunar { background: #2a5f93; }
-.icon.web { background: #b34d1c; }
-.icon.mousepad { background: #6b580b; }
-.icon.parole { background: #7f273f; }
-.icon.settings { background: #4b5763; }
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .window {
+  --back: #fff;
+  --front: #1d2230;
+  --soft: rgb(20 28 50 / 0.07);
   position: absolute;
   display: flex;
   flex-direction: column;
-  box-sizing: content-box;
-  margin: -2px;
   overflow: hidden;
-  border: 2px solid var(--ink);
-  background: var(--ink);
+  border-radius: 12px;
+  background: var(--back);
+  color: var(--front);
+  box-shadow:
+    0 0 0 1px rgb(10 16 40 / 0.14),
+    0 6px 18px rgb(10 16 40 / 0.2);
+}
+
+.window.active {
+  box-shadow:
+    0 0 0 1px rgb(10 16 40 / 0.16),
+    0 18px 44px rgb(10 16 40 / 0.38);
+}
+
+.window.snapped,
+.window.fullscreen {
+  border-radius: 0;
+}
+
+.window:has(.page.terminal) {
+  --back: #1c202a;
+  --front: #e9edf5;
+  --soft: rgb(255 255 255 / 0.09);
+}
+
+.window:has(.page.parole) {
+  --back: #141021;
+  --front: #f0ecff;
+  --soft: rgb(255 255 255 / 0.11);
 }
 
 .frame {
   display: flex;
-  height: 26px;
-  border-bottom: 2px solid var(--ink);
-  background: #eceef1;
+  align-items: center;
+  height: 28px;
+  padding-left: 4px;
 }
 
 .frame > header {
   flex: 1;
-  padding-right: 0;
 }
 
-.active > .frame {
-  background: var(--ink);
-  color: #fff;
-}
-
-.active > .frame .icon {
-  outline: 1px solid #fff;
+.window:not(.active) > .frame {
+  opacity: 0.6;
 }
 
 .frame button {
   width: 36px;
+  height: 100%;
 }
 
 .frame button svg {
   width: 20px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--soft);
 }
 
 .fullscreen > .frame {
@@ -221,53 +223,81 @@ button {
 .page {
   flex: 1;
   overflow: hidden;
-  background: #fff;
 }
 
 .history {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 8px;
-  border-bottom: 1px solid currentColor;
+  gap: 8px;
+  padding: 2px 10px 8px;
 }
 
 .history svg {
   flex: none;
   width: 14px;
-  stroke-width: 3;
 }
 
 .history .useless {
-  color: #b6bcc3;
+  opacity: 0.3;
+}
+
+.history b {
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .page p {
-  padding: 9px 10px;
-  border-bottom: 1px solid #c9ced3;
+  padding: 5px 14px;
 }
 
 .page.terminal {
-  background: #1e2328;
-  color: #fff;
-  font-family: 'Noto Sans Mono', monospace;
-}
-
-.terminal .useless,
-.parole .useless {
-  color: #5f6872;
+  font-family: 'Adwaita Mono', 'Noto Sans Mono', monospace;
+  font-size: 12px;
 }
 
 .terminal p {
-  padding: 3px 10px;
-  border: 0;
+  padding: 2px 14px;
+}
+
+.terminal p:not(:first-of-type, :last-of-type) {
+  color: #7fc0ff;
+}
+
+.thunar p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.thunar p::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url(icons/thunar.svg) 50% / contain no-repeat;
+}
+
+.web p:first-of-type {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.web p:first-of-type::before {
+  content: '';
+  display: block;
+  height: 84px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: url(wallpaper.svg) 50% 78% / cover;
 }
 
 .page.parole {
   display: flex;
   flex-direction: column;
-  background: #000;
-  color: #fff;
 }
 
 .video {
@@ -284,12 +314,69 @@ button {
 .video svg {
   flex: 0 1 84px;
   min-height: 0;
+  stroke-width: 3;
 }
 
 .video button {
   padding: 10px 14px;
-  border: 2px solid #fff;
-  border-radius: 6px;
+  border-radius: 20px;
+  background: var(--soft);
   font-weight: 600;
   white-space: nowrap;
+}
+
+[data-screen='eink'] {
+  main {
+    background: #d9dad8;
+  }
+
+  .phone {
+    border-radius: 17px;
+    background: #f4f4f1;
+    box-shadow:
+      0 0 0 6px #f4f4f1,
+      0 0 0 7px #a9aaa6,
+      0 24px 40px -10px rgb(0 0 0 / 0.35);
+  }
+
+  .screen {
+    border-radius: 6px;
+    filter: url(#eink);
+  }
+
+  .icon,
+  .thunar p::before {
+    --line: var(--contour, #000);
+    filter: grayscale(1) contrast(1.6) drop-shadow(1px 0 var(--line)) drop-shadow(-1px 0 var(--line))
+      drop-shadow(0 1px var(--line)) drop-shadow(0 -1px var(--line));
+  }
+
+  .icons > div {
+    color: #000;
+    font-weight: 600;
+    text-shadow: none;
+  }
+
+  .window {
+    box-shadow: 0 0 0 2px #000;
+  }
+
+  .window:not(:has(.page.parole)) {
+    --back: #fff;
+    --front: #000;
+    --soft: #e6e6e6;
+  }
+
+  .window:not(.active) > .frame {
+    opacity: 1;
+
+    header {
+      font-weight: 400;
+    }
+  }
+
+  .terminal p:not(:first-of-type, :last-of-type) {
+    color: inherit;
+    font-weight: 700;
+  }
 }

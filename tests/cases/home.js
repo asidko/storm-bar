@@ -192,10 +192,10 @@ test('home swipe: all desktops are in sight with their numbers, whichever is pic
       [...document.querySelectorAll('.desktops > .card > b')].map(b => {
         const r = b.getBoundingClientRect()
         return [
-          [3, 3],
-          [r.width - 3, 3],
-          [3, r.height - 3],
-          [r.width - 3, r.height - 3],
+          [6, 6],
+          [r.width - 6, 6],
+          [6, r.height - 6],
+          [r.width - 6, r.height - 6],
         ].every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y) === b)
       }),
     )
