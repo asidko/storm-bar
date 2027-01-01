@@ -1,0 +1,118 @@
+.bar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  height: var(--bar);
+  background: #000;
+  border-top: 1px solid #fff;
+  color: #fff;
+}
+
+.bar button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.bar svg {
+  width: 26px;
+}
+
+.bar .pressed {
+  background: #fff;
+  color: #000;
+}
+
+.bottom-edge {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--edge) + var(--chin));
+}
+
+.view {
+  position: absolute;
+  inset: 0 0 var(--bar);
+  z-index: 1;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+
+.overview {
+  display: flex;
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.column {
+  position: absolute;
+  height: 100%;
+}
+
+.overview .column {
+  position: relative;
+  flex: none;
+}
+
+.card {
+  position: absolute;
+  overflow: hidden;
+  outline: 2px solid #000;
+  background: #fff;
+}
+
+.card > header {
+  height: 26px;
+  border-bottom: 2px solid #000;
+}
+
+.after .card {
+  right: 0;
+}
+
+.after .card > header {
+  justify-content: flex-end;
+}
+
+.after .card > header > :not(.icon) {
+  display: none;
+}
+
+.card.picked {
+  outline-width: 5px;
+}
+
+.picked > header,
+.picked > b {
+  background: #000;
+  color: #fff;
+}
+
+.picture {
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.desktop-card {
+  --bar: 0px;
+  left: 36%;
+  overflow: visible;
+}
+
+.desktop-card > b {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 14px);
+  width: 36px;
+  outline: 2px solid #000;
+  font-size: 20px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.desktop-card.below > b {
+  top: auto;
+  bottom: 0;
+}
