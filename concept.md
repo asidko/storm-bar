@@ -13,6 +13,10 @@ The bar sits at the bottom of the screen and behaves like the navigation bar wit
 
 The bar is made for touchscreens first, but it also works with a mouse and a touchpad: a click is a tap, and press and drag is a swipe.
 
+### Look
+
+There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
+
 ### Multitasking
 
 - **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked vertically in one column. The most recent app is on the right.

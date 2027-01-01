@@ -12,50 +12,73 @@
 <title>storm-bar prototype</title>
 
 <style>
+  /* One look for normal and e-ink screens: solid colors, strong contrast, clear outlines.
+     No transparency, blur, shadows or animations: e-ink shows them as smudges and ghosting. */
+  :root { --ink: #14161b; --paper: #fff; --soft: #c3c8d1; --wall: #e4e9f1; --accent: #1f4fd1; }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-  html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { background: #0d0e14; color: #fff; font: 14px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-  button { all: unset; cursor: pointer; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: #f4f4f1; color: var(--ink); font: 14px/1.3 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  button { all: unset; box-sizing: border-box; cursor: pointer; }
+  svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---------- THE BAR ---------- */
-  .bar { position: absolute; z-index: 1000; inset: auto 0 0; height: var(--bar); display: flex; justify-content: space-evenly; align-items: center; background: #000; touch-action: none; transition: transform .2s; }
-  .bar.over-app { background: #000a; }
-  .bar.hidden { transform: translateY(100%); }
+  .bar { position: absolute; z-index: 1000; inset: auto 0 0; height: var(--bar); display: flex; align-items: center; background: #000; color: #fff; touch-action: none; }
+  .bar.hidden { display: none; }
   .bar button { flex: 1; height: 100%; display: grid; place-items: center; }
-  .bar button::before { content: ""; grid-area: 1/1; width: 64px; height: 36px; border-radius: 18px; transition: background .15s; }
-  .bar button.pressed::before { background: #fff3; }
-  .bar svg { grid-area: 1/1; width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bar span { display: grid; place-items: center; width: 56px; height: 34px; border-radius: 17px; }
+  .bar .pressed span { background: #fff; color: #000; }
   .edge { position: absolute; z-index: 1001; inset: auto 0 0; height: 20px; touch-action: none; }
 
-  .overlay { position: absolute; z-index: 900; inset: 0 0 var(--bar); background: #0b0c12d9; backdrop-filter: blur(12px); animation: appear .15s; }
-  @keyframes appear { from { opacity: 0 } }
+  .overlay { position: absolute; z-index: 900; inset: 0 0 var(--bar); background: #cfd6e2; }
 
   /* Multitasking: apps in a row, windows of one app in a column */
-  .tasks { display: flex; gap: 16px; overflow-x: auto; padding: 20px 19%; scroll-snap-type: x mandatory; }
+  .tasks { display: flex; gap: 16px; overflow-x: auto; padding: 20px 17%; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .tasks section { flex: 0 0 100%; height: 100%; display: flex; flex-direction: column; gap: 12px; justify-content: center; scroll-snap-align: center; }
-  .tasks .win { position: relative; flex: 0 1 66%; min-height: 0; }
+  .tasks .win { position: relative; flex: 0 1 68%; min-height: 0; }
 
   /* Home swipe: virtual desktops, one above another */
   .desks { display: flex; flex-direction: column; padding-bottom: 32px; }
-  .desks > div { flex: 1; display: grid; place-items: center; }
-  .mini { position: relative; overflow: hidden; border-radius: 10px; opacity: .55; transition: .15s; }
-  .picked .mini { opacity: 1; transform: scale(1.06); outline: 3px solid #7aa2f7; }
+  .desks > div { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .desks b { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); }
+  .desks .mini { position: relative; overflow: hidden; margin-right: 46px; border-radius: 8px; outline: 2px solid var(--ink); }
+  .desks .picked b { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .desks .picked .mini { outline: 5px solid var(--accent); }
   .mini > div { position: absolute; transform-origin: 0 0; pointer-events: none; }
-  .mini b { position: absolute; left: 8px; bottom: 6px; text-shadow: 0 1px 3px #000; }
 
   /* ---------- THE MOCK ---------- */
-  .screen { position: relative; overflow: hidden; width: 100%; height: 100%; margin: auto; }
-  @media (min-width: 600px) { #root { display: grid; } .screen { width: 390px; height: min(800px, 100%); } }
-  .wallpaper { background: linear-gradient(160deg, #24283b, #1f3a5f 60%, #2d5a7b); }
-  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 0; padding: 24px 8px; text-align: center; font-size: 12px; }
-  .icons i { display: block; font: 38px/1.3 system-ui; }
-  .win { position: absolute; display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: #f4f5f8; color: #333; box-shadow: 0 0 0 1px #0005, 0 6px 20px #0007; transition: left .2s, top .2s, width .2s, height .2s, opacity .2s, transform .2s; }
-  .win.min { opacity: 0; transform: translateY(40px) scale(.9); pointer-events: none; }
-  .win.moving { transition: none; outline: 3px solid #7aa2f7; }
-  .win header { flex: none; height: 32px; padding: 0 4px 0 10px; display: flex; align-items: center; justify-content: space-between; color: #fff; white-space: nowrap; }
-  .win header button { padding: 6px 10px; }
-  .win main { flex: 1; min-height: 0; display: grid; place-content: center; justify-items: center; gap: 12px; }
-  .win main button { padding: 8px 14px; border-radius: 8px; background: #0001; }
+  #root { height: 100%; display: grid; place-items: center; }
+  /* The phone takes 80% of the height, centered, to stay clear of the real device's own controls. */
+  .phone { height: 80vh; height: 80dvh; width: min(94vw, 42vh); padding: 9px; border-radius: 38px; background: #000; outline: 2px solid #8b909b; outline-offset: 2px; }
+  .screen { position: relative; overflow: hidden; width: 100%; height: 100%; border-radius: 29px; }
+  .wallpaper { background: var(--wall) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cpath d='M60 62L30 108h19l-9 34l31-48H51z' fill='%23fff' stroke='%23aab4c6' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / cover; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; padding: 26px 8px; text-align: center; font-size: 12px; font-weight: 600; }
+  .app { display: grid; place-items: center; flex: none; width: 1em; height: 1em; border-radius: .27em; color: #fff; }
+  .app svg { width: .62em; height: .62em; }
+  .icons .app { margin: 0 auto 5px; font-size: 46px; }
+
+  .win { position: absolute; display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); }
+  .win.min { display: none; }
+  .win.full { border: 0; border-radius: 0; }
+  .win.moving { outline: 3px solid var(--accent); }
+  .win header { flex: none; height: 34px; padding-left: 8px; display: flex; align-items: center; gap: 8px; border-bottom: 1.5px solid var(--ink); font-weight: 600; white-space: nowrap; touch-action: none; cursor: grab; }
+  .win header .app { font-size: 21px; }
+  .win header span { flex: 1; overflow: hidden; }
+  .win.current header { background: var(--ink); color: #fff; }
+  .win header button { height: 100%; padding: 0 9px; display: grid; place-items: center; }
+  .win header button svg { width: 17px; height: 17px; }
+  .win footer { flex: none; padding: 7px; border-top: 1.5px solid var(--soft); text-align: center; font-size: 12px; font-weight: 600; }
+
+  /* Placeholder content: every item is a shape and a line, arranged differently per app */
+  .win main { flex: 1; min-height: 0; overflow: hidden; padding: 14px; display: grid; gap: 13px; align-content: start; }
+  .win main div { display: flex; align-items: center; gap: 10px; }
+  .win main s { flex: none; width: 26px; height: 26px; border-radius: 7px; background: var(--soft); }
+  .win main u { height: 9px; border-radius: 5px; background: var(--soft); }
+  .text s, .media div:not(:first-child) s { display: none !important; }
+  .win .tiles { grid-template-columns: repeat(3, 1fr); }
+  .win .tiles div { flex-direction: column; }
+  .win .tiles s { width: 100%; height: auto; aspect-ratio: 1.15; }
+  .win .media div:first-child { flex-direction: column; align-items: start; }
+  .win .media s { width: 100%; height: auto; aspect-ratio: 16/10; }
 </style>
 
 <div id="root"></div>
@@ -79,6 +102,8 @@ const SPEC = {
   cascadeShift: 16,   // px to the right for each older window
   peekTime: 3000,     // ms the bar stays visible over a fullscreen app
 }
+
+const Glyph = ({ d }) => html`<svg viewBox="0 0 24 24"><path d=${d} /></svg>`
 
 const ICONS = {
   Multitasking: 'M6 5v14M12 5v14M18 5v14',
@@ -133,7 +158,7 @@ function BarButton({ name, taps, swipe }) {
 
   return html`<button aria-label=${name} className=${pressed ? 'pressed' : ''}
     onPointerDown=${down} onPointerMove=${move} onPointerUp=${release} onPointerCancel=${release}
-    onContextMenu=${e => e.preventDefault()}><svg viewBox="0 0 24 24"><path d=${ICONS[name]} /></svg></button>`
+    onContextMenu=${e => e.preventDefault()}><span><${Glyph} d=${ICONS[name]} /></span></button>`
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -165,15 +190,15 @@ function Multitasking({ wins, onPick, onClose, onDismiss }) {
 }
 
 function Desktops({ wins, picked, W, H }) {
-  const scale = (H - SPEC.barHeight - 32) / DESKTOPS * 0.86 / H
+  const scale = (H - SPEC.barHeight - 32) / DESKTOPS * 0.88 / H
   return html`<div className="overlay desks">${range(DESKTOPS).map(d => html`
     <div key=${d} className=${d === picked ? 'picked' : ''}>
+      <b>${d + 1}</b>
       <div className="mini wallpaper" style=${{ width: W * scale, height: H * scale }}>
         <div style=${{ width: W, height: H, transform: `scale(${scale})` }}>
           <${Icons} />
-          ${wins.filter(w => w.desk === d).map(w => html`<${Win} key=${w.id} win=${w} rect=${rectOf(w, W, H)} />`)}
+          ${wins.filter(w => w.desk === d).map((w, i) => html`<${Win} key=${w.id} win=${w} z=${i} rect=${rectOf(w, W, H)} />`)}
         </div>
-        <b>${d + 1}</b>
       </div>
     </div>`)}</div>`
 }
@@ -181,25 +206,52 @@ function Desktops({ wins, picked, W, H }) {
 /* ==================== PART 2: THE MOCK ==================== */
 
 const DESKTOPS = 3
-const APPS = {
-  Files: ['📁', '#4a7bd0'], Browser: ['🌐', '#2f8f83'], Terminal: ['💻', '#3b4252'], Mail: ['✉️', '#b5563c'],
-  Music: ['🎵', '#8a4fb0'], Video: ['🎬', '#a83258'], Notes: ['📝', '#a07a1f'], Settings: ['⚙️', '#5c6675'],
+const APPS = { // color, placeholder content, icon
+  Files: ['#2b5fc0', 'tiles', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+  Browser: ['#0f766e', 'media', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c5 5 5 13 0 18c-5-5-5-13 0-18'],
+  Terminal: ['#2b303b', 'text', 'M5 7l5 5l-5 5M13 17h6'],
+  Mail: ['#b0432a', 'list', 'M3 6h18v12H3zM3 7l9 7l9-7'],
+  Music: ['#7a3ea3', 'list', 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0'],
+  Video: ['#a3254b', 'media', 'M3 5h18v14H3zM10 9l5 3l-5 3z'],
+  Notes: ['#86610d', 'text', 'M5 3h10l4 4v14H5zM9 11h6M9 15h6'],
+  Settings: ['#4b5565', 'list', 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4'],
 }
+const CLOSE = 'M6 6l12 12M18 6L6 18'
+const EXPAND = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'
 const PAGES = 3 // every window has a few pages, so Back and forward have something to do
 const range = n => [...Array(n).keys()]
 
-const Icons = ({ onOpen }) => html`<div className="icons">${Object.entries(APPS).map(([app, [icon]]) => html`
-  <button key=${app} onClick=${() => onOpen(app)}><i>${icon}</i>${app}</button>`)}</div>`
+const AppIcon = ({ app }) => html`<i className="app" style=${{ background: APPS[app][0] }}><${Glyph} d=${APPS[app][2]} /></i>`
 
-const Win = ({ win, rect, moving, onClick, onClose, onFullscreen }) => html`
-  <div className=${`win ${win.min && rect ? 'min' : ''} ${moving ? 'moving' : ''}`} data-id=${win.id}
-    style=${rect && { left: rect.x, top: rect.y, width: rect.w, height: rect.h }} onClick=${onClick}>
-    <header style=${{ background: APPS[win.app][1] }}>${APPS[win.app][0]} ${win.app} ${win.id}
-      <button aria-label="Close" onClick=${e => { e.stopPropagation(); onClose() }}>✕</button></header>
-    <main>Page ${win.page} of ${PAGES}
-      ${win.app === 'Video' && onFullscreen && html`<button onClick=${onFullscreen}>${win.full ? 'Exit fullscreen' : 'Go fullscreen'}</button>`}
-    </main>
+const Icons = ({ onOpen }) => html`<div className="icons">${Object.keys(APPS).map(app => html`
+  <button key=${app} onClick=${() => onOpen(app)}><${AppIcon} app=${app} />${app}</button>`)}</div>`
+
+// drag: { start, move, end }, for moving the window by its title bar
+function Win({ win, rect, z, state = '', drag, onClick, onClose, onFullscreen }) {
+  const from = useRef(null) // where the title bar was pressed
+  const dragging = useRef(false)
+  const down = e => { from.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) }
+  const move = e => {
+    if (!from.current) return
+    const at = { x: e.clientX, y: e.clientY }
+    if (!dragging.current && distance(at, from.current) > 6) { dragging.current = true; drag.start(from.current) }
+    if (dragging.current) drag.move(at)
+  }
+  const up = () => { if (dragging.current) drag.end(); from.current = null; dragging.current = false }
+  const button = (label, icon, action) => html`<button aria-label=${label} onPointerDown=${e => e.stopPropagation()}
+    onClick=${e => { e.stopPropagation(); action() }}><${Glyph} d=${icon} /></button>`
+
+  return html`<div className=${`win ${state} ${rect && win.min ? 'min' : ''} ${rect && win.full ? 'full' : ''}`} data-id=${win.id}
+    style=${rect && { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z }} onClick=${onClick}>
+    <header ...${drag && !win.full && { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up }}>
+      <${AppIcon} app=${win.app} /><span>${win.app} ${win.id}</span>
+      ${win.app === 'Video' && onFullscreen && button('Fullscreen', EXPAND, onFullscreen)}
+      ${button('Close', CLOSE, onClose)}</header>
+    <main className=${APPS[win.app][1]}>${range(18).map(i => html`
+      <div key=${i}><s /><u style=${{ width: 35 + (i * 37 + win.page * 23 + win.id * 11) % 50 + '%' }} /></div>`)}</main>
+    <footer>Page ${win.page} of ${PAGES}</footer>
   </div>`
+}
 
 const rectOf = (w, W, H) =>
   w.full ? { x: 0, y: 0, w: W, h: H } : w.max ? { x: 0, y: 0, w: W, h: H - SPEC.barHeight } : w.rect
@@ -279,24 +331,38 @@ function App() {
     end: cancelled => { if (!cancelled) setDesk(picked); setPicked(null) },
   }
 
+  // Moving a window, either with the Window button or by its title bar.
+  // A maximized window gets its normal size back first.
+  const startMove = (w, at, rect = w.rect) => {
+    moveFrom.current = { id: w.id, at, rect }
+    setMoving(w.id)
+    patch(w.id, { max: false, full: false, rect })
+  }
+  const move = at => {
+    if (!moveFrom.current) return
+    const { id, at: from, rect } = moveFrom.current
+    patch(id, { rect: { ...rect,
+      x: Math.min(W - 60, Math.max(60 - rect.w, rect.x + at.x - from.x)),
+      y: Math.min(H - SPEC.barHeight - 34, Math.max(0, rect.y + at.y - from.y)) } }) // title bar stays reachable
+  }
+  const endMove = () => { moveFrom.current = null; setMoving(null) }
+
   const windowSwipe = {
     hold: true,
-    start: at => {
-      setTasks(false)
-      if (!current) return
-      moveFrom.current = { at, rect: current.rect }
-      setMoving(current.id)
-      patch(current.id, { max: false, full: false })
-    },
-    move: at => {
-      if (!moving) return
-      const { at: from, rect } = moveFrom.current
-      patch(moving, { rect: { ...rect,
-        x: Math.min(W - 60, Math.max(60 - rect.w, rect.x + at.x - from.x)),
-        y: Math.min(H - SPEC.barHeight - 32, Math.max(0, rect.y + at.y - from.y)) } }) // title bar stays reachable
-    },
-    end: () => setMoving(null),
+    start: at => { setTasks(false); if (current) startMove(current, at) },
+    move,
+    end: endMove,
   }
+  const titleDrag = w => ({
+    start: at => {
+      focus(w)
+      if (!w.max) return startMove(w, at)
+      const x = at.x - screen.current.getBoundingClientRect().left
+      startMove(w, at, { ...w.rect, x: x - w.rect.w * x / W, y: 0 }) // keep the title bar under the finger
+    },
+    move,
+    end: endMove,
+  })
 
   // While an app is fullscreen, a swipe up from the edge or a mouse pushed against it shows the bar.
   const edge = useRef(null)
@@ -306,15 +372,16 @@ function App() {
     if (mousePushed || (edge.current !== null && edge.current - e.clientY > SPEC.swipeStart)) { edge.current = null; setPeek(Date.now()) }
   }
 
-  return html`<div className="screen wallpaper" ref=${screen} style=${{ '--bar': SPEC.barHeight + 'px' }}>
+  return html`<div className="phone"><div className="screen wallpaper" ref=${screen} style=${{ '--bar': SPEC.barHeight + 'px' }}>
     <${Icons} onOpen=${open} />
-    ${here.map(w => html`<${Win} key=${w.id} win=${w} rect=${rectOf(w, W, H)} moving=${moving === w.id}
+    ${here.map((w, i) => ({ w, z: i + 1 })).sort((a, b) => a.w.id - b.w.id).map(({ w, z }) => html`<${Win} key=${w.id} win=${w} z=${z}
+      rect=${rectOf(w, W, H)} state=${(w === current ? 'current ' : '') + (moving === w.id ? 'moving' : '')} drag=${titleDrag(w)}
       onClick=${() => w !== current && focus(w)} onClose=${() => close(w)} onFullscreen=${() => patch(w.id, { full: !w.full })} />`)}
 
     ${tasks && html`<${Multitasking} wins=${wins} onPick=${focus} onClose=${close} onDismiss=${() => setTasks(false)} />`}
     ${picked !== null && html`<${Desktops} wins=${wins} picked=${picked} W=${W} H=${H} />`}
 
-    <nav className=${`bar ${fullscreen ? (peek ? 'over-app' : 'hidden') : ''}`} onPointerDown=${() => peek && setPeek(Date.now())}>
+    <nav className=${`bar ${fullscreen && !peek ? 'hidden' : ''}`} onPointerDown=${() => peek && setPeek(Date.now())}>
       <${BarButton} name="Multitasking" taps=${[() => setTasks(!tasks)]} />
       <${BarButton} name="Home" taps=${[showDesktop]} swipe=${homeSwipe} />
       <${BarButton} name="Window" taps=${[maximize, center, cascade]} swipe=${windowSwipe} />
@@ -322,7 +389,7 @@ function App() {
     </nav>
     ${fullscreen && !peek && html`<div className="edge" onPointerMove=${edgeMove} onPointerCancel=${() => edge.current = null}
       onPointerDown=${e => { e.currentTarget.setPointerCapture(e.pointerId); edge.current = e.clientY }} />`}
-  </div>`
+  </div></div>`
 }
 
 createRoot(document.getElementById('root')).render(html`<${App} />`)
