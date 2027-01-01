@@ -13,7 +13,7 @@ export const config = {
   speedMs: 40,
   averageMs: 400,
   restMs: 50,
-  closePx: 40,
+  closePx: 48,
 
   tickMs: 15,
   pulseMs: 40,

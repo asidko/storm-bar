@@ -56,11 +56,7 @@ export const previousApp = s => {
 
 export const close = (s, id) => keepCurrentFirst({ ...s, windows: s.windows.filter(w => w.id !== id) })
 
-export const closeFirstOf = (s, app) => {
-  const [first, next] = s.windows.filter(w => w.app === app)
-  const windows = s.windows.filter(w => w !== next).flatMap(w => (w === first ? (next ?? []) : w))
-  return keepCurrentFirst({ ...s, windows })
-}
+export const closeApp = (s, app) => keepCurrentFirst({ ...s, windows: s.windows.filter(w => w.app !== app) })
 
 export const switchDesktop = (s, desktop) => keepCurrentFirst({ ...s, desktop })
 

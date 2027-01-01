@@ -64,7 +64,7 @@ A title is 32 px high. With many windows the titles get lower, so that all of th
 #### Open row
 
 - **Tap an icon:** opens the window used last in that app. An icon is picked as soon as the finger touches it, so its titles show which window that is. The current app is already there, so if it has several windows, a tap on it keeps their titles open to tap one. Another tap on the icon closes them.
-- **Flick an icon up:** closes the window used last in that app (see Flicks). The icon follows the finger, and moving it up slowly closes the window too: once the icon is 40 px above its place, it turns into a cross, which means that letting go closes the window. Otherwise it drops back. The next window of the same app takes the place of the closed one. When the app has no more windows, the apps after it move to the left and fill the gap. If the current window is closed and the next one of its app is hidden or on another desktop, the next visible window becomes the current one, and its app moves to the left. Closing the last window also closes the row.
+- **Throw an icon away:** slide up on it to close the whole app, with all its windows, also those on other desktops. The icon follows the finger. After 48 px it turns into a cross, which means that letting go closes the app. The frame around a single title disappears then, because all of its windows go. Before that, it drops back and nothing else happens. Only the distance counts, not the speed, so a short quick flick never closes anything. The 48 px are counted after the first 10 px that start the gesture, so it takes about 1 cm of finger travel. The apps after the closed one move to the left and fill the gap. If it was the current app, the next visible window becomes the current one. Closing the last app also closes the row. A single window is closed with the X in its title bar.
 - Tapping outside the row, the button again or Back closes it and does nothing else. The Window button closes it too, and acts on the current window as usual.
 
 #### Always visible row
@@ -74,7 +74,7 @@ The row can stay visible all the time. This is a setting, and it is off by defau
 - **Off:** the row appears when Multitasking is touched, as described above. It covers the windows and doesn't resize them.
 - **On:** the row is always there and belongs to the bar. Its space is reserved, so the bar is 96 px high and a maximized window ends above the row. The row is also there, but empty, when no window is open, and it hides and comes back together with the buttons when an app is fullscreen.
 
-With the row always visible, an icon can be tapped or flicked up at any time. All gestures on the buttons stay the same, except that a tap on Multitasking has nothing to open. Only the titles can be open or closed, by a tap on the current app if it has several windows. They close like an open row.
+With the row always visible, an icon can be tapped or thrown away at any time. All gestures on the buttons stay the same, except that a tap on Multitasking has nothing to open. Only the titles can be open or closed, by a tap on the current app if it has several windows. They close like an open row.
 
 When the row is switched on or off, the windows adapt at once, also the hidden ones and those on other desktops. Maximized windows and windows thrown to a side fill the new free space. All others keep their size and their place, and only move up if less than 64 px of them would stay visible above the bar. So every title bar stays within reach.
 
@@ -111,7 +111,7 @@ Every gesture that starts on the bar must work with the thumb of the hand that h
 
 Only one finger controls a gesture, and other touches don't disturb it. The buttons always react: a press on them takes over from a finger or a hand that is already resting on the screen or on the app row, and lifting that hand later does nothing. The app row takes over from the screen in the same way. Between two fingers on the buttons, or two on the app row, the first one wins.
 
-When the app row is visible, the buttons also react to touches up to 8 px above them, where the icons begin. So a slide that starts a bit too high still works, and doesn't close a window instead.
+When the app row is visible, the buttons also react to touches up to 8 px above them, where the icons begin. So a slide that starts a bit too high still works.
 
 ## Picking
 
@@ -131,7 +131,7 @@ Sliding up from Multitasking or Home picks a window or a desktop with one thumb,
 
 ## Flicks
 
-A flick throws a window to a side, or closes a window with the icon of its app in the app row. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move lifts at a steady speed or slows down first.
+A flick throws a window to a side of the screen. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move lifts at a steady speed or slows down first.
 
 - The bar compares the speed of the last 40 ms with the average speed of the last 0.4 s in the same direction. The time before the press counts as rest.
 - It is a flick when the end is at least 0.25 px/ms faster than that average. So a small flick works from rest, after a pause and out of a move. A window that has been dragged at a steady speed for at least 0.4 s stays where it is released, no matter how slow or fast, even if the finger is still moving when it lifts. A shorter drag still counts from rest, so a quick one throws.
@@ -144,7 +144,7 @@ Some touchscreens hide the first few pixels of a movement and report them late. 
 
 On devices that can vibrate, the bar can be used by feel:
 
-- **Short tick (15 ms):** a button is pressed, picking starts, every step while picking, a window closed with its icon, and a window thrown to a side. No tick while moving means there is nothing further that way.
+- **Short tick (15 ms):** a button is pressed, picking starts, every step while picking, an app closed with its icon, and a window thrown to a side. No tick while moving means there is nothing further that way.
 - **Stronger pulse (40 ms):** a window is grabbed and starts following the finger.
 
 ## Tap detection

@@ -4,14 +4,14 @@ import { direction } from './gestures.js'
 import { Icon, pageTitle, Title } from './mock.js'
 import { press } from './pointer.js'
 import { act, html } from './store.js'
-import { closeFirstOf, columnAboveButton, columnsByApp, current } from './windows.js'
+import { closeApp, columnAboveButton, columnsByApp, current } from './windows.js'
 
 const titleMaxPx = 32
 
 const unpick = s => (s.view ? showApps(s) : s)
 
-const carry = (tile, app, { last: start }) => {
-  const rise = ({ last }) => Math.max(start.y - last.y, 0)
+const carry = (tile, app) => {
+  const rise = ({ origin, last }) => Math.max(origin.y - config.swipeStartPx - last.y, 0)
   const isFar = px => px >= config.closePx
   const raise = px => {
     tile.style.transform = px ? `translateY(${-px}px)` : ''
@@ -19,11 +19,11 @@ const carry = (tile, app, { last: start }) => {
   }
   return {
     move: stroke => raise(rise(stroke)),
-    lift: (stroke, liftedAt) => {
+    lift: stroke => {
       raise(0)
-      if (!isFar(rise(stroke)) && stroke.flick(liftedAt) !== 'up') return
+      if (!isFar(rise(stroke))) return
       tick()
-      act(s => unpick(closeFirstOf(s, app)))
+      act(s => unpick(closeApp(s, app)))
     },
     cancel: () => raise(0),
   }
@@ -41,7 +41,7 @@ const pressIcon = (event, s, column, index) => {
       keepsTitles = offersTitles
       if (!offersTitles) openWindow(win.id)
     },
-    drag: stroke => direction(stroke.total) === 'up' && carry(tile, win.app, stroke),
+    drag: stroke => direction(stroke.total) === 'up' && carry(tile, win.app),
     end: () => {
       if (!keepsTitles) act(unpick)
     },

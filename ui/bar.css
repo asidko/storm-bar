@@ -129,6 +129,10 @@ svg {
   border-color: currentColor;
 }
 
+.bar:has(.closing) .titles > button {
+  border-color: transparent;
+}
+
 .page-title {
   flex: 1;
   font-weight: 400;
