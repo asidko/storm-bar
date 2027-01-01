@@ -110,6 +110,7 @@ const SPEC = {
   pickStep: 32,       // px the finger moves to step to the next window, app or desktop
   pickWidth: 0.42,    // of the screen width, for window cards during a Multitasking swipe
   stackOverlap: 0.25, // part of a window's height hidden behind the next window of the same app
+  throwSpeed: 0.6,    // px per ms at release, a faster drag throws the window to that side of the screen
   closeSpeed: 0.4,    // px per ms, a faster swipe up on a window in Multitasking closes it
   closeDistance: 0.4, // of the card's height, a slow swipe that goes this far closes it too
   tick: 15,           // ms of vibration for a button press, an opened view and every step while picking
@@ -202,6 +203,23 @@ function dpad(from, picked, next) {
     }
   }
   return pad
+}
+
+// trail: recent finger positions with their times. A throw is a fast movement right up to the release,
+// so a finger that stops first just drops the window. Returns the direction as [right, down], or null.
+function throwDirection(trail) {
+  const last = trail.filter(p => performance.now() - p.time < 80)
+  if (last.length < 2) return null
+  const a = last[0], b = last.at(-1)
+  const dx = b.x - a.x, dy = b.y - a.y, far = Math.max(Math.abs(dx), Math.abs(dy))
+  if (far < SPEC.swipeStart || far / (b.time - a.time) < SPEC.throwSpeed) return null
+  return Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]
+}
+
+// Half of the free screen above the bar, on the side the window was thrown to.
+function halfRect([right, down], W, H) {
+  const h = H - SPEC.barHeight
+  return { x: right > 0 ? W / 2 : 0, y: down > 0 ? h / 2 : 0, w: right ? W / 2 : W, h: down ? h / 2 : h }
 }
 
 // Full width, 75% of the screen height, centered between the top of the screen and the bar.
@@ -331,7 +349,7 @@ function Win({ win, rect, z, style, events, state = '', drag, onClick, onClose, 
     if (!dragging.current && distance(at, from.current) > 6) { dragging.current = true; drag.start(from.current) }
     if (dragging.current) drag.move(at)
   }
-  const up = () => { if (dragging.current) drag.end(); from.current = null; dragging.current = false }
+  const up = e => { if (dragging.current) drag.end(e.type === 'pointercancel'); from.current = null; dragging.current = false }
   const button = (label, icon, action) => html`<button aria-label=${label} onPointerDown=${e => e.stopPropagation()}
     onClick=${e => { e.stopPropagation(); action() }}><${Glyph} d=${icon} /></button>`
 
@@ -460,18 +478,25 @@ function App() {
   // Moving a window, either with the Window button or by its title bar.
   // A maximized window gets its normal size back first.
   const startMove = (w, at, rect = w.rect) => {
-    moveFrom.current = { id: w.id, at, rect }
+    moveFrom.current = { id: w.id, at, rect, trail: [] }
     setMoving(w.id)
     patch(w.id, { max: false, full: false, rect })
   }
   const move = at => {
     if (!moveFrom.current) return
-    const { id, at: from, rect } = moveFrom.current
+    const { id, at: from, rect, trail } = moveFrom.current
+    trail.push({ ...at, time: performance.now() })
     patch(id, { rect: { ...rect,
       x: Math.min(W - 60, Math.max(60 - rect.w, rect.x + at.x - from.x)),
       y: Math.min(H - SPEC.barHeight - 34, Math.max(0, rect.y + at.y - from.y)) } }) // title bar stays reachable
   }
-  const endMove = () => { moveFrom.current = null; setMoving(null) }
+  const endMove = cancelled => {
+    const m = moveFrom.current
+    moveFrom.current = null
+    setMoving(null)
+    const thrown = m && !cancelled && throwDirection(m.trail)
+    if (thrown) { vibrate(SPEC.tick); patch(m.id, { rect: halfRect(thrown, W, H) }) }
+  }
 
   const windowSwipe = {
     hold: true,

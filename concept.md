@@ -38,6 +38,7 @@ Acts on the current window, except for the triple tap, which arranges all open w
 - **Double tap:** makes the window full width and 75% of the screen height, centered vertically between the top of the screen and the bar.
 - **Triple tap:** cascades the open windows (see below).
 - **Swipe up and hold:** when the finger rests for a moment (about 0.25 s), the window starts following it in any direction, until the finger is lifted. Because moving starts from where the finger rests and not from the bar, there is room to move the window down as well as up.
+- **Throw:** while moving a window, flick the finger and let go to throw the window to a side of the screen. Up gives it the top half, down the bottom half, left the left half and right the right half. If the finger stops before letting go, the window just stays where it is. Dragging a window by its title bar works the same way.
 
 ### Back
 
@@ -69,7 +70,7 @@ Swiping up from Multitasking or Home picks a window or a desktop with one thumb,
 
 On devices that can vibrate, the bar can be used by feel:
 
-- **Short tick:** a button is pressed, a swipe opens its view, every step while picking, and a window closed with a swipe. No tick while moving means there is nothing further that way.
+- **Short tick:** a button is pressed, a swipe opens its view, every step while picking, a window closed with a swipe, and a window thrown to a side. No tick while moving means there is nothing further that way.
 - **Stronger pulse:** a window is grabbed and starts following the finger.
 
 ## Tap detection
