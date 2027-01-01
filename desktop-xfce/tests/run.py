@@ -24,6 +24,13 @@ def same(got, want):
         raise AssertionError(f"got {got!r}, want {want!r}")
 
 
+def soon(get, want, limit=5):
+    end = time.monotonic() + limit
+    while get() != want and time.monotonic() < end:
+        time.sleep(0.05)
+    same(get(), want)
+
+
 def near(got, want, px=2):
     if any(abs(a - b) > px for a, b in zip(got, want)):
         raise AssertionError(f"got {got!r}, want about {want!r}")
@@ -327,8 +334,9 @@ def every_style_shows_with_and_without_a_compositor(d):
             ("light", "eink", "FFFFFF"),
         ):
             d.write(f'style = "{style}"\nscreen = "{screen}"')
-            same((compositor, style, screen, d.color(600, 776)), (compositor, style, screen, sheet))
+            soon(lambda: (compositor, style, screen, d.color(600, 776)), (compositor, style, screen, sheet))
         d.write('style = "transparent"')
+        soon(lambda: (compositor, d.color(600, 776) != sheet), (compositor, True))
         same((compositor, is_light(776), is_light(798)), (compositor, True, True))
         if compositor == "false":
             same(d.color(600, 798), behind)

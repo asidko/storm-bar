@@ -9,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 BAR = Path(os.environ.get("BAR", HERE.parent.parent / "target/debug/storm-bar"))
 HEADROOM = 28
+FRAMES_IN_WMCTRL_PLACE = 2
 
 
 class Desk:
@@ -114,9 +115,11 @@ class Desk:
 
     def frame(self, title):
         window = self.windows()[title][0]
-        x, y, w, h = self.place(int(window, 16))
+        listed = next(line for line in self.run("wmctrl", "-lG").stdout.splitlines() if line.startswith(window))
+        x, y, w, h = map(int, listed.split()[2:6])
         left, right, top, bottom = map(int, self.prop(window, "_NET_FRAME_EXTENTS").split(", "))
-        return (x - left, y - top, w + left + right, h + top + bottom)
+        x, y = x - FRAMES_IN_WMCTRL_PLACE * left, y - FRAMES_IN_WMCTRL_PLACE * top
+        return (x, y, w + left + right, h + top + bottom)
 
     def drag(self, points, ms=8, hold=0):
         steps = []

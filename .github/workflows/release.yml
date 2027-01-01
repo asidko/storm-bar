@@ -1,0 +1,75 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag, Cargo.toml and the README name the same version
+        run: |
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+          grep -qx "## What's new in $GITHUB_REF_NAME" README.md
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: storm-bar-linux-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum storm-bar-linux-arm64 storm-bar-linux-x86_64 | tee SHA256SUMS
+      - name: Notes
+        run: |
+          {
+            echo '## Highlights'
+            sed -n "/^## What's new in $GITHUB_REF_NAME\$/,/^## /{/^## /d;p}" README.md
+            cat <<'END'
+          ## Platforms
+
+          XFCE on X11, on arm64 and x86_64: Linux, and Android with Termux and Termux:X11.
+
+          ## Install
+
+          ```
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | sh -s -- --tag ${{ github.ref_name }}
+          ```
+
+          ## Quickstart
+
+          Tap Multitasking, the second button, to see the open apps. Hold it, slide up and lift the finger on a window to open it. The gear at the right end of the row has all settings.
+
+          ## Checksum (SHA-256)
+
+          ```
+          END
+            cat dist/SHA256SUMS
+            echo '```'
+          } | tee notes.md
+      - name: Draft
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "storm-bar ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      - name: Publish when every file is there
+        run: |
+          test "$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | length')" = 3
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

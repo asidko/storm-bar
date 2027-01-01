@@ -1,0 +1,133 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST: 1.100.1
+  PLAYWRIGHT: 1.59.1
+
+jobs:
+  code:
+    name: Lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: code-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Lint the installer
+        run: shellcheck install.sh
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Compare the Rust code with the prototype
+        run: node tests/native.mjs
+
+  prototype:
+    name: Prototype, ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: app row on touch, run: ON= node tests/run.js }
+          - { part: app row always visible, run: ON=1 node tests/run.js }
+          - { part: random gestures, run: node tests/strokes.mjs && node tests/random.js }
+    env:
+      NODE_PATH: ${{ github.workspace }}/../playwright/node_modules
+      WORKERS: 6
+    steps:
+      - uses: actions/checkout@v7
+      - name: Browser
+        run: |
+          npm install --silent --no-fund --no-audit --prefix "$GITHUB_WORKSPACE/../playwright" "playwright@$PLAYWRIGHT"
+          node "$NODE_PATH/playwright/cli.js" install --with-deps --only-shell chromium
+      - name: Test
+        run: ${{ matrix.run }}
+
+  build:
+    name: Build for ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { arch: arm64, target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --target ${{ matrix.target }}
+          rustup default "$RUST"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: build-${{ matrix.target }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: cargo build --release --locked --package storm-bar --target ${{ matrix.target }}
+      - name: Start it once
+        run: |
+          mkdir dist
+          cp target/${{ matrix.target }}/release/storm-bar dist/storm-bar-linux-${{ matrix.arch }}
+          dist/storm-bar-linux-${{ matrix.arch }} --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: storm-bar-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  desktop:
+    name: XFCE on ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    env:
+      BAR: ${{ github.workspace }}/dist/storm-bar-linux-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: storm-bar-linux-${{ matrix.arch }}
+          path: dist
+      - name: Desktop
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends xvfb xfwm4 xfconf xfce4-panel xfce4-settings dbus xdotool wmctrl x11-utils imagemagick python3-gi gir1.2-gtk-3.0 adwaita-icon-theme fonts-noto-core
+      - name: Test the built program
+        run: |
+          chmod +x "$BAR"
+          python3 desktop-xfce/tests/run.py
