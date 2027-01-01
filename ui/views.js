@@ -1,30 +1,132 @@
 import { closeView, openWindow, tick } from './bar.js'
 import { config } from './config.js'
 import { direction } from './gestures.js'
-import { Desktop, Page, Title, titlePx } from './mock.js'
+import { Desktop, Icon, pageTitle, Title } from './mock.js'
 import { press } from './pointer.js'
 import { act, html } from './store.js'
-import { areaHeight, close, columnsByApp } from './windows.js'
+import { aboveButton, areaHeight, closeFirstOf, columnsByApp, current } from './windows.js'
 
 const gap = 16
 const linePx = 2
 const pickedLinePx = 5
-const cardTitlePx = 26 + linePx
 
-const layOutColumn = (s, column, maxWidth) => {
-  const { cardMaxScale, cardMinPx, cardOverlap } = config
-  const scale = Math.min(cardMaxScale, maxWidth / Math.max(...column.map(win => win.w)))
-  const fullHeight = win => cardTitlePx + (win.h - titlePx) * scale
-  const stackHeight = column.reduce((sum, win, i) => sum + fullHeight(win) * (i ? 1 - cardOverlap : 1), 0)
-  const squeeze = Math.min(1, (areaHeight(s) - 2 * gap) / stackHeight)
-  let top = gap
-  const cards = column.map((win, i) => {
-    const height = Math.floor(fullHeight(win) * squeeze)
-    const bottom = i ? top - Math.round(height * cardOverlap) : top
-    top = bottom + height
-    return { win, width: Math.ceil(Math.max(win.w * scale, cardMinPx)), height, bottom }
+const buttonCenter = 1.5 / 4
+const bubbleEdgePx = 12
+const tileMaxPx = 40
+const tileGapPx = 6
+const titlePx = 32
+const titlesWidth = 216
+
+const layOutBubble = (s, columns) => {
+  const { slotMinPx, slotMaxPx } = config
+  const { slotsToTheRight, picked } = s.view
+  const above = aboveButton(s).column
+  const button = s.w * buttonCenter
+  const roomLeft = button - bubbleEdgePx
+  const roomRight = s.w - bubbleEdgePx - button
+  const fitting = Math.floor(Math.min(roomLeft / (above + 0.5), roomRight / slotsToTheRight))
+  const slot = Math.max(slotMinPx, Math.min(slotMaxPx, fitting))
+  const shown = above + Math.floor(roomRight / slot + 0.5)
+  const first = Math.max(0, Math.min((picked?.column ?? 0) + 2, columns.length) - shown)
+  const left = Math.round(button - (above + 0.5) * slot)
+  const tile = Math.min(tileMaxPx, slot - tileGapPx)
+  const rows = picked ? columns[picked.column].length : 0
+  return {
+    left,
+    slot,
+    tile,
+    first,
+    shown,
+    width: Math.min(titlesWidth, s.w - bubbleEdgePx - left),
+    row: Math.min(titlePx, Math.floor((areaHeight(s) - tile - 3 * gap) / rows)),
+  }
+}
+
+const pickInBubble = (s, picked) => (s.view ? { ...s, view: { ...s.view, picked } } : s)
+
+const carry = (tile, column, { last }) => {
+  const rise = stroke => Math.max(last.y - stroke.last.y, 0)
+  const isFar = px => px >= config.closePx
+  const lift = px => {
+    tile.style.transform = `translateY(${-px}px)`
+    tile.classList.toggle('closing', isFar(px))
+  }
+  return {
+    move: stroke => lift(rise(stroke)),
+    lift: (stroke, liftedAt) => {
+      lift(0)
+      if (!isFar(rise(stroke)) && stroke.flick(liftedAt) !== 'up') return
+      tick()
+      act(s => {
+        const next = closeFirstOf(s, column)
+        return next.windows.length ? pickInBubble(next, null) : closeView(next)
+      })
+    },
+    cancel: () => lift(0),
+  }
+}
+
+const pressIcon = (event, column, index, offersTitles) => {
+  const tile = event.currentTarget.firstElementChild
+  let keepsTitles = false
+  press(event, {
+    start: () => act(pickInBubble, { column: index, row: 0 }),
+    tap: () => (offersTitles ? (keepsTitles = true) : openWindow(column[0].id)),
+    drag: stroke => direction(stroke.total) === 'up' && carry(tile, column, stroke),
+    end: () => keepsTitles || act(pickInBubble, null),
   })
-  return { app: column[0].app, width: Math.max(...cards.map(card => card.width)), cards }
+}
+
+const pressTitle = (event, win, picked) =>
+  press(event, { start: () => act(pickInBubble, picked), tap: () => openWindow(win.id) })
+
+export const Bubble = ({ s }) => {
+  const { picked } = s.view
+  const columns = columnsByApp(s)
+  const { left, slot, tile, first, shown, width, row } = layOutBubble(s, columns)
+  return html`
+    <div class="outside" onPointerDown=${event => press(event, { tap: () => act(closeView) })}>
+      <div class="bubble" style=${{ left, '--slot': `${slot}px`, '--tile': `${tile}px` }} onPointerDown=${event => press(event, {})}>
+        ${picked &&
+        html`
+          <div class="titles" style=${{ width }}>
+            ${columns[picked.column].map(
+              (win, i) => html`
+                <div
+                  key=${win.id}
+                  class=${i === picked.row ? 'picked' : ''}
+                  style=${{ height: row }}
+                  onPointerDown=${event => pressTitle(event, win, { ...picked, row: i })}
+                >
+                  <${Title} win=${win}><span class="page-title">${pageTitle(win)}</span><//>
+                </div>
+              `,
+            )}
+          </div>
+        `}
+        <div class="apps">
+          ${columns.slice(first, first + shown).map((column, i) => {
+            const [win] = column
+            const index = first + i
+            const offersTitles = !picked && column.length > 1 && win === current(s)
+            return html`
+              <div
+                key=${win.app}
+                class=${index === picked?.column ? 'app picked' : 'app'}
+                onPointerDown=${event => pressIcon(event, column, index, offersTitles)}
+              >
+                <div class="tile">
+                  <${Icon} app=${win.app} />
+                  ${column.length > 1 && html`<b>${column.length}</b>`}
+                  <svg class="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </div>
+              </div>
+            `
+          })}
+        </div>
+      </div>
+    </div>
+  `
 }
 
 const Picture = ({ w, h, width, children }) => html`
@@ -32,114 +134,6 @@ const Picture = ({ w, h, width, children }) => html`
     <div class="picture" style=${{ width: w, height: h, transform: `scale(${width / w})` }}>${children}</div>
   </div>
 `
-
-const Card = ({ win, width, height, bottom, layer, look = '', onPointerDown }) => html`
-  <div class=${`card ${look}`} style=${{ width, height, bottom, zIndex: layer }} onPointerDown=${onPointerDown}>
-    <${Title} win=${win} />
-    <${Picture} w=${win.w} h=${win.h - titlePx} width=${width}>
-      <${Page} app=${win.app} page=${win.page} />
-    <//>
-  </div>
-`
-
-const carry = (card, win, { last }) => {
-  const offset = stroke => Math.min(stroke.last.y - last.y, 0)
-  const isFar = y => -y >= card.offsetHeight * config.closePart
-  const put = y => {
-    card.style.transform = `translateY(${y}px)`
-    card.classList.toggle('closing', isFar(y))
-  }
-  return {
-    move: stroke => put(offset(stroke)),
-    lift: (stroke, liftedAt) => {
-      if (!isFar(offset(stroke)) && stroke.flick(liftedAt) !== 'up') return put(0)
-      tick()
-      act(s => {
-        const next = close(s, win.id)
-        return next.windows.length ? next : closeView(next)
-      })
-    },
-    cancel: () => put(0),
-  }
-}
-
-const pressOverview = (event, win) => {
-  const { currentTarget, pointerType } = event
-  const row = currentTarget.closest('.overview')
-  const scroll = pointerType === 'mouse' && { move: stroke => (row.scrollLeft -= stroke.delta.x) }
-  press(event, {
-    tap: () => (win ? openWindow(win.id) : act(closeView)),
-    drag: stroke => (win && direction(stroke.total) === 'up' ? carry(currentTarget, win, stroke) : scroll),
-  })
-}
-
-export const Overview = ({ s }) => html`
-  <div class="overview" style=${{ gap, padding: `0 ${gap}px` }} onPointerDown=${pressOverview}>
-    ${columnsByApp(s, s.view.apps)
-      .map(column => layOutColumn(s, column, s.w * config.cardMaxWidth))
-      .map(
-        ({ app, width, cards }) => html`
-          <div key=${app} class="column" style=${{ width }}>
-            ${cards.map(
-              (card, i) => html`
-                <${Card}
-                  key=${card.win.id}
-                  ...${card}
-                  layer=${cards.length - i}
-                  onPointerDown=${event => pressOverview(event, card.win)}
-                />
-              `,
-            )}
-          </div>
-        `,
-      )}
-  </div>
-`
-
-const layOutFan = (s, windowsByApp) => {
-  const { fanCardMaxWidth, cardMinPx, stripMinPx, stripMaxPx } = config
-  const room = s.w - 2 * (gap + pickedLinePx)
-  const others = windowsByApp.length - 1
-  const maxWidth = Math.max(cardMinPx, Math.min(s.w * fanCardMaxWidth, room - others * stripMinPx))
-  const columns = windowsByApp.map(column => layOutColumn(s, column, maxWidth))
-  const width = Math.max(...columns.map(column => column.width))
-  const free = (room - width) / Math.max(others, 1)
-  const folded = free < cardMinPx
-  return { columns, width, folded, strip: Math.floor(Math.min(free, folded ? stripMaxPx : width)) - linePx }
-}
-
-export const Fan = ({ s }) => {
-  const { column: pickedColumn, rows } = s.view
-  const { columns, width, folded, strip } = layOutFan(s, columnsByApp(s))
-  return html`
-    <div class="fan" style=${{ gap: linePx }}>
-      ${columns.map(({ app, cards }, c) => {
-        const open = c === pickedColumn
-        return html`
-          <div
-            key=${app}
-            class=${`column ${open ? 'open' : folded ? 'folded' : ''}`}
-            style=${{ width: open ? width : strip }}
-          >
-            ${cards.map((card, r) => {
-              const distance = Math.abs(r - rows[c])
-              const look = r < rows[c] ? 'below' : r > rows[c] ? 'above' : open ? 'picked' : ''
-              return html`
-                <${Card}
-                  key=${card.win.id}
-                  ...${card}
-                  width=${width}
-                  look=${look}
-                  layer=${cards.length - distance}
-                />
-              `
-            })}
-          </div>
-        `
-      })}
-    </div>
-  `
-}
 
 export const Desktops = ({ s }) => {
   const { desktops, desktopScale } = config
@@ -150,7 +144,7 @@ export const Desktops = ({ s }) => {
   return html`
     <div class="desktops" style=${{ gap: linePx, paddingBottom: gap }}>
       ${Array.from({ length: desktops }, (_, desktop) => {
-        const picked = desktop === s.view.rows[0]
+        const picked = desktop === s.view.picked.row
         return html`
           <div
             key=${desktop}

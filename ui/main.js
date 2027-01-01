@@ -2,9 +2,9 @@ import { Bar, BottomEdge, isBarHidden } from './bar.js'
 import { config } from './config.js'
 import { Desktop, openSomeApps, resize } from './mock.js'
 import { act, html, start } from './store.js'
-import { Desktops, Fan, Overview } from './views.js'
+import { Bubble, Desktops } from './views.js'
 
-const views = { overview: Overview, fan: Fan, desktops: Desktops }
+const views = { bubble: Bubble, desktops: Desktops }
 
 const App = ({ s }) => {
   const View = s.view && views[s.view.kind]
@@ -14,8 +14,8 @@ const App = ({ s }) => {
       <i class="speaker"></i>
       <div class="screen">
         <${Desktop} s=${s} desktop=${s.desktop} />
-        ${View && html`<div class="view"><${View} s=${s} /></div>`}
-        ${!barHidden && html`<${Bar} pressed=${s.pressed} />`}
+        ${View && html`<${View} s=${s} />`}
+        ${!barHidden && html`<${Bar} s=${s} />`}
       </div>
       ${barHidden && html`<${BottomEdge} />`}
     </div>

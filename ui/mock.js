@@ -3,7 +3,7 @@ import { press } from './pointer.js'
 import { act, html } from './store.js'
 import { areaHeight, close, focus, setFullscreen } from './windows.js'
 
-export const titlePx = 26
+const titlePx = 26
 
 const apps = {
   terminal: {
@@ -97,15 +97,18 @@ export const openSomeApps = s =>
     s,
   )
 
-const Icon = ({ app }) => html`
+export const pageTitle = win => pagesOf(win.app)[win.page][0]
+
+export const Icon = ({ app }) => html`
   <span class=${`icon ${app}`}><svg viewBox="0 0 24 24"><path d=${apps[app].icon} /></svg></span>
 `
 
-export const Title = ({ win }) => html`
+export const Title = ({ win, children }) => html`
   <header>
     <${Icon} app=${win.app} />
     <span class="name">${win.app}</span>
     ${win.number > 1 && html`<span>${win.number}</span>`}
+    ${children}
   </header>
 `
 
@@ -113,7 +116,7 @@ const Arrow = ({ path, works }) => html`
   <svg class=${works ? '' : 'useless'} viewBox="0 0 24 24"><path d=${path} /></svg>
 `
 
-export const Page = React.memo(({ id, app, page, fullscreen }) => {
+const Page = React.memo(({ id, app, page, fullscreen }) => {
   const pages = pagesOf(app)
   const [title, content] = pages[page]
   const toggle = event => press(event, { tap: () => act(setFullscreen, id, !fullscreen) })

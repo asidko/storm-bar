@@ -5,12 +5,14 @@ export const config = {
   swipeStartPx: 10,
   stepPx: 24,
   openingSpeed: 0.4,
+  slideSpeed: 0.25,
   tapWaitMs: 250,
 
   flickGain: 0.25,
   speedMs: 40,
   averageMs: 400,
   restMs: 50,
+  closePx: 40,
 
   tickMs: 15,
   pulseMs: 40,
@@ -23,14 +25,8 @@ export const config = {
   cascadeShiftPx: 12,
   keepVisiblePx: 64,
 
-  cardMaxWidth: 0.62,
-  cardMinPx: 104,
-  cardMaxScale: 0.75,
-  cardOverlap: 0.25,
-  closePart: 0.4,
-  fanCardMaxWidth: 0.46,
-  stripMinPx: 24,
-  stripMaxPx: 48,
+  slotMinPx: 24,
+  slotMaxPx: 52,
   desktopScale: 0.5,
 }
 

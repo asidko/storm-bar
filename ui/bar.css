@@ -16,6 +16,7 @@ svg {
 }
 
 .bar button {
+  position: relative;
   flex: 1;
 }
 
@@ -34,51 +35,129 @@ svg {
   height: calc(var(--edge) + var(--chin));
 }
 
-.view {
+.has-bubble::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  left: calc(50% - 10px);
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: solid #000;
+  border-width: 0 3px 3px 0;
+  background: #fff;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  transform: rotate(45deg);
+}
+
+.outside {
   position: absolute;
   inset: 0 0 var(--bar);
   z-index: 1;
-  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: 0;
+  box-sizing: content-box;
+  margin: 0 -8px;
+  padding: 0 5px;
+  border: 3px solid #000;
+  border-radius: 16px;
   background: #fff;
   color: #000;
 }
 
-.view > * {
+.apps {
   display: flex;
-  height: 100%;
 }
 
-.overview {
-  overflow-x: auto;
-  touch-action: pan-x;
-  scrollbar-width: none;
+.app {
+  display: grid;
+  place-items: center;
+  width: var(--slot);
+  height: calc(var(--tile) + 20px);
 }
 
-.overview > :first-child {
-  margin-left: auto;
-}
-
-.overview > :last-child {
-  margin-right: auto;
-}
-
-.fan {
-  justify-content: center;
-}
-
-.column {
+.tile {
   position: relative;
-  flex: none;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: calc(var(--tile) / 4);
 }
 
-.column.open {
-  margin: 0 3px;
+.tile .icon {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.tile b {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  z-index: 2;
+  min-width: 18px;
+  border: 2px solid #000;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.app.picked .tile {
+  z-index: 1;
+  outline: 4px solid #000;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.closing {
+  background: #fff;
+}
+
+.cross,
+.closing .icon,
+.closing b {
+  display: none;
+}
+
+.closing .cross {
+  display: block;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 100%;
+  margin: 5px 0 1px;
+}
+
+.titles > div {
+  display: grid;
+  border: 4px solid transparent;
+  border-radius: 8px;
+}
+
+.titles > .picked:not(:only-child) {
+  border-color: #000;
+}
+
+.page-title {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
 }
 
 header {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   padding: 0 6px;
   font-size: 13px;
   font-weight: 600;
@@ -105,9 +184,22 @@ header {
   width: 80%;
 }
 
+.desktops {
+  position: absolute;
+  inset: 0 0 var(--bar);
+  z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding-left: 38px;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+
 .card {
   --line: 2px;
-  position: absolute;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -116,16 +208,6 @@ header {
   margin: calc(-1 * var(--line));
   border: var(--line) solid #000;
   background: #000;
-}
-
-.card.below {
-  flex-direction: column-reverse;
-}
-
-.card > header {
-  flex: none;
-  height: 26px;
-  background: #fff;
 }
 
 .card > b {
@@ -153,68 +235,18 @@ header {
 
 .card.picked {
   --line: 5px;
+  z-index: 1;
+  margin-block: -2px;
 }
 
-.picked > header,
-.picked > b,
-.closing > header {
+.card.picked > b {
   background: #000;
   color: #fff;
 }
 
-.picked > header > .icon,
-.closing > header > .icon {
-  outline: 1px solid #fff;
-}
-
-.picked > .crop::after {
+.card.picked > .crop::after {
   content: '';
   position: absolute;
   inset: 0;
   border: 2px solid #fff;
-}
-
-.closing > header::after {
-  content: '\D7';
-  margin-left: auto;
-  font-size: 22px;
-}
-
-.folded > .card > header {
-  flex: 1;
-  gap: 3px;
-  padding: 4px 0;
-  overflow: hidden;
-  writing-mode: vertical-rl;
-}
-
-.folded > .above > header,
-.folded > .below > header {
-  flex-direction: column;
-  writing-mode: horizontal-tb;
-}
-
-.folded > .below > header {
-  justify-content: flex-end;
-}
-
-.folded > .above .name,
-.folded > .below .name,
-.folded .crop {
-  display: none;
-}
-
-.desktops {
-  flex-direction: column-reverse;
-  align-items: center;
-  padding-left: 38px;
-}
-
-.desktops > .card {
-  position: relative;
-}
-
-.desktops > .card.picked {
-  z-index: 1;
-  margin-block: -2px;
 }

@@ -4,9 +4,8 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 export const areaHeight = s => s.h - config.barPx
 export const current = s => s.windows.find(w => w.desktop === s.desktop && !w.hidden)
-export const appsByUse = s => [...new Set(s.windows.map(w => w.app))]
-export const columnsByApp = (s, apps = appsByUse(s)) =>
-  apps.map(app => s.windows.filter(w => w.app === app)).filter(column => column.length)
+export const columnsByApp = s =>
+  [...new Set(s.windows.map(w => w.app))].map(app => s.windows.filter(w => w.app === app))
 
 const fullArea = s => ({ x: 0, y: 0, w: s.w, h: areaHeight(s) })
 const update = (s, id, fields) => ({ ...s, windows: s.windows.map(w => (w.id === id ? { ...w, ...fields } : w)) })
@@ -23,13 +22,25 @@ export const focus = (s, id) => {
   return bringToFront({ ...s, desktop: win.desktop }, { ...win, hidden: false })
 }
 
+export const aboveButton = s => {
+  const columns = columnsByApp(s)
+  if (!current(s)) return { column: 0, row: 0 }
+  if (columns.length > 1) return { column: 1, row: 0 }
+  return { column: 0, row: Math.min(1, columns[0].length - 1) }
+}
+
 export const previousApp = s => {
-  const now = current(s)
-  const next = now ? s.windows.find(w => w.app !== now.app) || s.windows[1] : s.windows[0]
-  return next ? focus(s, next.id) : s
+  const { column, row } = aboveButton(s)
+  return focus(s, columnsByApp(s)[column][row].id)
 }
 
 export const close = (s, id) => keepCurrentFirst({ ...s, windows: s.windows.filter(w => w.id !== id) })
+
+export const closeFirstOf = (s, column) => {
+  const [first, next] = column
+  const windows = s.windows.filter(w => w !== next).flatMap(w => (w === first ? (next ?? []) : w))
+  return keepCurrentFirst({ ...s, windows })
+}
 
 export const switchDesktop = (s, desktop) => keepCurrentFirst({ ...s, desktop })
 

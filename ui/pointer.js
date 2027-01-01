@@ -3,12 +3,12 @@ import { Stroke } from './gestures.js'
 
 const pointOf = event => ({ x: event.clientX, y: event.clientY, t: event.timeStamp })
 
-let activePointer = null
+let active = null
 
-export function press(down, { start, tap, drag, cancel, end }) {
-  const otherFinger = activePointer !== null && activePointer !== down.pointerId
-  if (otherFinger || down.button) return
-  activePointer = down.pointerId
+export function press(down, { onBar = false, start, tap, drag, cancel, end }) {
+  const otherFinger = active && active.pointerId !== down.pointerId
+  if (down.button || (otherFinger && (active.onBar || !onBar))) return
+  active?.stop()
   down.stopPropagation()
   down.currentTarget.setPointerCapture(down.pointerId)
   const stroke = new Stroke(pointOf(down))
@@ -24,10 +24,17 @@ export function press(down, { start, tap, drag, cancel, end }) {
   }
 
   const release = () => {
-    activePointer = null
+    active = null
     listening.abort()
   }
+  const stop = () => {
+    release()
+    dragging?.cancel?.()
+    cancel?.()
+    end?.()
+  }
 
+  active = { pointerId: down.pointerId, onBar, stop }
   start?.()
   listen('pointermove', move)
   listen('pointerup', event => {
@@ -37,10 +44,5 @@ export function press(down, { start, tap, drag, cancel, end }) {
     else if (stroke.reach < config.swipeStartPx) tap?.()
     end?.()
   })
-  listen('pointercancel', () => {
-    release()
-    dragging?.cancel?.()
-    cancel?.()
-    end?.()
-  })
+  listen('pointercancel', stop)
 }

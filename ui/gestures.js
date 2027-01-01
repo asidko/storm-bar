@@ -56,14 +56,37 @@ export class Stroke {
   }
 }
 
+const speed = travel => length(travel) / config.speedMs
+const goesUp = ({ x, y }) => -2 * y >= Math.abs(x)
+const goesRight = ({ x, y }) => x > 2 * Math.abs(y)
+
+export const isOpeningSwipe = stroke => {
+  const travel = stroke.travel(config.speedMs)
+  return speed(travel) > config.openingSpeed && direction(travel) === 'up'
+}
+
+export const isQuickSlide = stroke => {
+  const travel = stroke.travel(config.speedMs)
+  return speed(travel) > config.slideSpeed && goesUp(stroke.total) && !goesRight(travel)
+}
+
+export const startsPicking = ({ total }) =>
+  goesUp(total) || (direction(total) !== 'down' && Math.abs(total.x) >= config.stepPx)
+
 export class Picker {
-  constructor(stroke, sizes, row = 0) {
+  constructor(stroke, { sizes, column = 0, row = 0, isOpening }) {
+    const { origin, last, total } = stroke
     this.sizes = sizes
-    this.column = 0
-    this.rows = sizes.map((_, i) => (i ? 0 : row))
+    this.start = column
+    this.column = column
+    this.rows = sizes.map((_, i) => (i === column ? row : 0))
+    this.isOpening = isOpening
     this.opening = true
-    this.openedAt = stroke.last.t
-    this.countFrom(stroke.last.x, stroke.origin.y - config.swipeStartPx)
+    this.openedAt = last.t
+    if (sizes.length > 1 && !goesUp(total)) {
+      this.countFrom(origin.x, last.y)
+      while (this.step(last));
+    } else this.countFrom(last.x, origin.y - config.swipeStartPx)
     this.follow(stroke)
   }
 
@@ -78,14 +101,13 @@ export class Picker {
 
   follow(stroke) {
     const { last } = stroke
-    if (this.opening) {
-      const { speedMs, openingSpeed } = config
-      const travel = stroke.travel(speedMs)
-      const swiping = length(travel) / speedMs > openingSpeed && direction(travel) === 'up'
-      if (swiping) this.countFrom(last.x, last.y)
-      else this.opening = last.t - this.openedAt < speedMs
-    }
     const { column, row } = this
+    if (this.opening) {
+      if (this.isOpening(stroke)) {
+        this.column = this.start
+        this.countFrom(last.x, last.y)
+      } else this.opening = last.t - this.openedAt < config.speedMs
+    }
     while (this.step(last));
     const changed = column !== this.column || row !== this.row
     if (changed) this.before = { column, row, t: last.t }
