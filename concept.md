@@ -21,7 +21,9 @@ The views that the bar opens have a white background, so an e-ink screen doesn't
 
 ### Home
 
-- **Tap:** hides all windows of the current desktop and shows the desktop.
+- **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the Multitasking view open, a tap only closes the view.
+- **Double tap:** hides all windows of the current desktop and shows the desktop.
+- Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest.
 - **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit, and each one has its number next to it. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Multitasking
@@ -100,7 +102,7 @@ On devices that can vibrate, the bar can be used by feel:
 - The finger may drift up to 10 px during a tap, so a sloppy tap still counts. Holding the button longer is still a tap. Sliding further without starting a swipe cancels it.
 - The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way.
 - It waits 0.25 s for the next tap, from lifting the finger to the next press. A second tap can be as slow as it wants.
-- When no further tap is possible, it acts at once. Home only has a single tap, so it reacts instantly. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
+- When no further tap is possible, it acts at once. Home acts on every tap at once, because its double tap only continues what the first tap started. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
 
 ## Values
 
