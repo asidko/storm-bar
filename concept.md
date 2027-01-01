@@ -1,5 +1,7 @@
 # storm-bar
 
+**Desktop apps on mobile made easy**
+
 A bottom bar for desktop environments, similar to the one on Android phones. It makes multitasking easy with simple taps and finger swipes on classical desktops such as XFCE, Windows, KDE, GNOME and macOS. It looks and behaves the same on all of them.
 
 ## The bar
