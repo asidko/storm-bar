@@ -154,6 +154,19 @@ On devices that can vibrate, the bar can be used by feel:
 - It waits 0.25 s for the next tap, from lifting the finger to the next press. A second tap can be as slow as it wants.
 - When no further tap is possible, it acts at once. Home acts on every tap at once, because its double tap only continues what the first tap started. Multitasking shows or closes the row at once with the first tap, and only waits after the second one. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
 
+## On a real desktop
+
+- **Settings** are in one TOML file and apply as soon as it is saved. There is no settings window for now.
+- **Bottom margin:** lifts the bar above the edge, for devices that use the edge for their own swipes, like Android. The strip below is black and belongs to the bar, but ignores touches. It is 0 by default.
+- **Panels of the desktop:** a panel at the top stays, and windows end below it. The bar covers a panel at the bottom. This can be switched off, then the bar sits above it. The bar never changes the settings of the desktop, so the old panel is back as soon as the bar quits.
+- **On-screen keyboard:** the bar stays visible right above it.
+- **Desktops view:** each window is a simple drawing in its real place, an outline with its icon and title, because desktops don't draw the windows of the other virtual desktops.
+- **Vibration** works by itself where the device allows it, and can be switched off.
+
+### XFCE
+
+The first version runs on X11, on XFCE in Termux with Termux:X11 in direct touch mode. It has every feature of the prototype. Remote desktops and Windows come after it.
+
 ## Values
 
 The sizes and times to tune are in `ui/config.js`. They are starting points for a real device: to try another value, add it to the address of the prototype, like `?stepPx=20&tapWaitMs=300`. The fixed sizes of the look (gaps, titles, outlines, icons) are in `ui/apps.js`, `ui/desktops.js` and `ui/bar.css`.
