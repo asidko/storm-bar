@@ -79,16 +79,15 @@ const openApp = (s, app) => {
 
 export const resize = (s, w, h) => {
   const next = { ...s, w, h }
-  const fit = rect => ({
-    x: (rect.x * w) / s.w,
-    y: (rect.y * areaHeight(next)) / areaHeight(s),
-    w: (rect.w * w) / s.w,
-    h: (rect.h * areaHeight(next)) / areaHeight(s),
+  const fit = win => ({
+    ...win,
+    x: (win.x * w) / s.w,
+    y: (win.y * areaHeight(next)) / areaHeight(s),
+    w: (win.w * w) / s.w,
+    h: (win.h * areaHeight(next)) / areaHeight(s),
+    restore: win.restore && fit(win.restore),
   })
-  return {
-    ...next,
-    windows: s.windows.map(win => ({ ...win, ...fit(win), restore: win.restore && fit(win.restore) })),
-  }
+  return { ...next, windows: s.windows.map(fit) }
 }
 
 export const openSomeApps = s =>

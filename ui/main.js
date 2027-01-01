@@ -1,21 +1,21 @@
+import { AppRow } from './apps.js'
 import { Bar, BottomEdge, isBarHidden } from './bar.js'
 import { config } from './config.js'
+import { Desktops } from './desktops.js'
 import { Desktop, openSomeApps, resize } from './mock.js'
 import { act, html, start } from './store.js'
-import { Bubble, Desktops } from './views.js'
-
-const views = { bubble: Bubble, desktops: Desktops }
+import { areaHeight } from './windows.js'
 
 const App = ({ s }) => {
-  const View = s.view && views[s.view.kind]
   const barHidden = isBarHidden(s)
+  const sizes = { '--row': `${config.rowPx}px`, '--bar': `${s.h - areaHeight(s)}px`, '--edge': `${config.edgePx}px` }
   return html`
-    <div class="phone" style=${{ '--bar': `${config.barPx}px`, '--edge': `${config.edgePx}px` }}>
+    <div class="phone" style=${sizes}>
       <i class="speaker"></i>
       <div class="screen">
         <${Desktop} s=${s} desktop=${s.desktop} />
-        ${View && html`<${View} s=${s} />`}
-        ${!barHidden && html`<${Bar} s=${s} />`}
+        ${s.view?.kind === 'desktops' && html`<${Desktops} s=${s} />`}
+        ${!barHidden && html`<${Bar} pressed=${s.pressed}><${AppRow} s=${s} /><//>`}
       </div>
       ${barHidden && html`<${BottomEdge} />`}
     </div>

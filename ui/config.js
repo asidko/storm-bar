@@ -1,11 +1,12 @@
 export const config = {
-  barPx: 48,
+  rowPx: 48,
   desktops: 4,
 
   swipeStartPx: 10,
   stepPx: 24,
   openingSpeed: 0.4,
   slideSpeed: 0.25,
+  slideMs: 350,
   tapWaitMs: 250,
 
   flickGain: 0.25,
@@ -25,8 +26,6 @@ export const config = {
   cascadeShiftPx: 12,
   keepVisiblePx: 64,
 
-  slotMinPx: 24,
-  slotMaxPx: 52,
   desktopScale: 0.5,
 }
 

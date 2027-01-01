@@ -60,21 +60,17 @@ const speed = travel => length(travel) / config.speedMs
 const goesUp = ({ x, y }) => -2 * y >= Math.abs(x)
 const goesRight = ({ x, y }) => x > 2 * Math.abs(y)
 
-export const isOpeningSwipe = stroke => {
-  const travel = stroke.travel(config.speedMs)
-  return speed(travel) > config.openingSpeed && direction(travel) === 'up'
-}
+export const isOpeningSwipe = travel => speed(travel) > config.openingSpeed && direction(travel) === 'up'
+export const isQuickSlide = (travel, total) => speed(travel) > config.slideSpeed && goesUp(total) && !goesRight(travel)
 
-export const isQuickSlide = stroke => {
-  const travel = stroke.travel(config.speedMs)
-  return speed(travel) > config.slideSpeed && goesUp(stroke.total) && !goesRight(travel)
-}
-
+export const isSwipeUp = ({ total }) => total.y <= -config.swipeStartPx
 export const startsPicking = ({ total }) =>
-  goesUp(total) || (direction(total) !== 'down' && Math.abs(total.x) >= config.stepPx)
+  goesUp(total)
+    ? length(total) >= config.swipeStartPx
+    : direction(total) !== 'down' && Math.abs(total.x) >= config.stepPx
 
 export class Picker {
-  constructor(stroke, { sizes, column = 0, row = 0, isOpening }) {
+  constructor(stroke, { sizes, column = 0, row, isOpening, rowsAfterMs = 0 }) {
     const { origin, last, total } = stroke
     this.sizes = sizes
     this.start = column
@@ -83,11 +79,12 @@ export class Picker {
     this.isOpening = isOpening
     this.opening = true
     this.openedAt = last.t
-    if (sizes.length > 1 && !goesUp(total)) {
-      this.countFrom(origin.x, last.y)
-      while (this.step(last));
-    } else this.countFrom(last.x, origin.y - config.swipeStartPx)
+    this.rowsAfterMs = rowsAfterMs
+    const sideways = sizes.length > 1 && !goesUp(total)
+    if (sideways) this.countFrom(origin.x, last.y)
+    else this.countFrom(last.x, Math.max(last.y, origin.y - config.swipeStartPx))
     this.follow(stroke)
+    if (sideways) this.before = null
   }
 
   get row() {
@@ -103,7 +100,7 @@ export class Picker {
     const { last } = stroke
     const { column, row } = this
     if (this.opening) {
-      if (this.isOpening(stroke)) {
+      if (this.isOpening(stroke.travel(config.speedMs), stroke.total)) {
         this.column = this.start
         this.countFrom(last.x, last.y)
       } else this.opening = last.t - this.openedAt < config.speedMs
@@ -114,7 +111,7 @@ export class Picker {
     return changed
   }
 
-  step({ x, y }) {
+  step({ x, y, t }) {
     const { low, high, sizes, column, row } = this
     low.x = Math.min(low.x, x)
     low.y = Math.min(low.y, y)
@@ -130,7 +127,8 @@ export class Picker {
       this.countFrom(way > 0 ? low.x + config.stepPx : high.x - config.stepPx, y)
     } else {
       const way = high.y - y > y - low.y ? 1 : -1
-      if (row + way >= 0 && row + way < sizes[column]) this.rows[column] += way
+      const exists = row + way >= 0 && row + way < sizes[column]
+      if (exists && t - this.openedAt >= this.rowsAfterMs) this.rows[column] += way
       this.countFrom(x, way > 0 ? high.y - config.stepPx : low.y + config.stepPx)
     }
     return true

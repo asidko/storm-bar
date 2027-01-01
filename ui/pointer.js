@@ -5,9 +5,9 @@ const pointOf = event => ({ x: event.clientX, y: event.clientY, t: event.timeSta
 
 let active = null
 
-export function press(down, { onBar = false, start, tap, drag, cancel, end }) {
+export function press(down, { priority = 0, start, tap, drag, cancel, end }) {
   const otherFinger = active && active.pointerId !== down.pointerId
-  if (down.button || (otherFinger && (active.onBar || !onBar))) return
+  if (down.button || (otherFinger && active.priority >= priority)) return
   active?.stop()
   down.stopPropagation()
   down.currentTarget.setPointerCapture(down.pointerId)
@@ -34,7 +34,7 @@ export function press(down, { onBar = false, start, tap, drag, cancel, end }) {
     end?.()
   }
 
-  active = { pointerId: down.pointerId, onBar, stop }
+  active = { pointerId: down.pointerId, priority, stop }
   start?.()
   listen('pointermove', move)
   listen('pointerup', event => {

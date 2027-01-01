@@ -6,10 +6,12 @@ A bottom bar for desktop environments, similar to the one on Android phones. It 
 
 Four buttons, in this order: **Home, Multitasking, Window, Back**.
 
-The bar sits at the bottom of the screen, is 48 px high and behaves like the navigation bar with buttons on Android:
+The bar sits at the bottom of the screen and is 48 px high. The open apps are a second row of the same height directly above the buttons, which shows up when it is needed or stays visible all the time (see Multitasking).
+
+The bar behaves like the navigation bar with buttons on Android:
 
 - **Normally** it is always visible and its space is reserved. A maximized window fills the screen down to the bar and never covers it.
-- **When an app goes fullscreen itself** (a video, a game, F11 in a browser), the bar hides. Swiping up from the bottom edge (the lowest 20 px), or pushing the mouse pointer against it, shows the bar over the app for 3 seconds, then it hides again. Pressing a button or moving the mouse pointer over the bar keeps it for another 3 seconds. An open bubble (see Multitasking) keeps it too. The bar comes back for good when the app leaves fullscreen or another window takes its place.
+- **When an app goes fullscreen itself** (a video, a game, F11 in a browser), the bar hides. Swiping up from the bottom edge (the lowest 20 px), or pushing the mouse pointer against it, shows the bar over the app for 3 seconds, then it hides again. Pressing a button or moving the mouse pointer over the bar keeps it for another 3 seconds. An open app row keeps it too. The bar comes back for good when the app leaves fullscreen or another window takes its place.
 
 The bar is made for touchscreens first, but it also works with a mouse and a touchpad: a click is a tap, and press and drag is a swipe.
 
@@ -17,49 +19,65 @@ The bar is made for touchscreens first, but it also works with a mouse and a tou
 
 There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
 
-Everything that the bar opens is white with black outlines, so an e-ink screen doesn't flash black. What is picked has a thick black frame, with a thin white line between the frame and dark content. It never depends on a dark fill alone, because some e-ink tablets show the black bar and the dark backgrounds of app icons as white.
+The app row and the titles above it belong to the bar: same width, same background, no gap and no line between the rows, so everything reads as one panel. Only a thin white line on top separates it from dark windows. The desktops view of Home is white with black outlines, so an e-ink screen doesn't flash black.
+
+What is picked has a thick frame, white on the bar and black in the desktops view, with a thin gap between the frame and the content. It never depends on a dark fill alone, because some e-ink tablets show the black bar as white with black icons, and the dark backgrounds of app icons as white too.
 
 ### Home
 
-- **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the bubble of Multitasking open, a tap only closes the bubble.
-- **Double tap:** hides all windows of the current desktop and shows the desktop. With the bubble open, it closes the bubble too.
+- **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the app row of Multitasking open, a tap only closes the row.
+- **Double tap:** hides all windows of the current desktop and shows the desktop. With the app row open, it closes the row too.
 - Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest. Only the order of use waits: the next window counts as the one used last when no second tap comes, so a double tap leaves the order as it was.
 - **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit: the picked one is whole, and the top of each other one is visible. Each one has its number next to it, white on black for the picked one. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Multitasking
 
-Opens a bubble directly on top of the bar, as if it was part of it: a row with the icons of the open apps. A small tail points at the button, which stays white as long as the bubble is open. The windows stay visible behind it, so there is no new screen to get used to before switching.
+Switches between the open apps. Their icons are the second row of the bar. The windows stay visible above it, so there is no new screen to get used to before switching.
 
-- **Touch:** the bubble is there as soon as the finger touches the button.
+- **Touch:** the row is there as soon as the finger touches the button.
 - **Quick slide up and release:** switches to the previous app, to the window used last in it. Doing it again switches back. This is the most important gesture: the icon of the previous app is right above the thumb, so it works without looking.
 - **Slide and keep the finger down:** picks another window. The previous app is picked first. Move right for older apps, left for the current one, and further up for more windows of the picked app (see Picking). Lift the finger to open the picked window. On the current window this changes nothing.
-- **Tap:** leaves the bubble open, so that an icon can be tapped (see below).
-- **Double tap:** switches to the previous app too, and flips between two apps the same way.
+- **Tap:** leaves the row open, so that an icon can be tapped (see below).
+- **Double tap:** switches to the previous app too, and flips between two apps the same way. It first waits for a possible third tap, so the quick slide is the faster way.
+- **Triple tap:** switches the app row between always visible and only on touch (see Always visible row). It never switches apps on the way.
 
-#### Icons
+#### App row
 
-- The current app is on the left. The previous app is next to it, exactly above the button. The others follow to the right, most recent first. Windows from all virtual desktops are included, and opening one switches to its desktop.
-- The icon exactly above the button is always the one that a quick slide or a double tap opens. When no window is visible on the current desktop, there is no current app: the app used last is above the button, and nothing is on the left of it. So after a double tap on Home, a quick slide brings back the window that was the current one before. When only one app is open, its icon is above the button, and the quick slide switches to its previous window.
+- The icons line up with the buttons: the current app is on the left, exactly above Home. The previous app is next to it, exactly above Multitasking. The others follow to the right, most recent first, so the third is above Window and the fourth above Back. Windows from all virtual desktops are included, and opening one switches to its desktop.
+- With more than four apps, the first two keep their places. From the previous app on, the icons move closer together, evenly spaced up to the right edge of the screen. They are 32 px wide, and get smaller when there is less than 36 px for each. So all of them are always in sight and nothing has to scroll. Even ten apps on a 360 px wide phone are still 26 px apart.
+- The icon exactly above Multitasking is always the one that a quick slide or a double tap opens. When no window is visible on the current desktop, there is no current app: the app used last is above Multitasking, and the place above Home is empty. So after a double tap on Home, a quick slide brings back the window that was the current one before. When only one app is open, its icon is above Multitasking, and the quick slide switches to its previous window.
 - An app with several windows shows how many it has, in a small circle at the corner of its icon.
-- The icons are up to 52 px apart. With many apps they get closer and smaller, so that all of them fit between the button and the right edge of the screen, but never closer than 24 px. If they still don't fit, the row moves along while picking, so that the picked icon and its neighbors stay visible.
 - Without open windows nothing opens.
 
 #### Titles
 
-The thumb covers the icons, so while an app is picked, the bubble grows upwards and shows the titles of its windows: the app's icon and name, the number from the second window on, and the page or document that is open. The most recent window is at the bottom. When there are several, the picked one has a frame like its icon. The icons stay where they are. With many windows the titles get lower, so that all of them fit on the screen, and a text that is too long ends with three dots.
+The thumb covers the icons, so while an app is picked, the bar grows upwards and shows the titles of its windows, one per row: the app's icon and name, the number from the second window on, and the page or document that is open. The most recent window is at the bottom. When there are several, the picked one has a frame like its icon. The icons stay where they are. The titles always cover the windows and never resize them.
 
-#### Open bubble
+A title is 32 px high. With many windows the titles get lower, so that all of them fit and a strip of the screen stays free above them. A text that is too long ends with three dots.
 
-- **Tap an icon:** opens the window used last in that app. An icon is picked as soon as the finger touches it, so its titles show which window that is. The current app is already there, so if it has several windows, a tap on it keeps their titles open to tap one. Another tap on the icon closes the bubble.
-- **Flick an icon up:** closes the window used last in that app (see Flicks). The icon follows the finger, and moving it up slowly closes the window too, from 40 px on: there the icon turns into a cross, which means that letting go closes the window. Otherwise it drops back. The next window of the same app takes the place of the closed one. When the app has no more windows, the apps after it move to the left and fill the gap. The icons keep their size while the bubble is open. Closing the last window also closes the bubble.
-- Tapping outside the bubble, the button again or Back closes it and does nothing else. The Window button closes it too, and acts on the current window as usual.
+#### Open row
+
+- **Tap an icon:** opens the window used last in that app. An icon is picked as soon as the finger touches it, so its titles show which window that is. The current app is already there, so if it has several windows, a tap on it keeps their titles open to tap one. Another tap on the icon closes them.
+- **Flick an icon up:** closes the window used last in that app (see Flicks). The icon follows the finger, and moving it up slowly closes the window too: once the icon is 40 px above its place, it turns into a cross, which means that letting go closes the window. Otherwise it drops back. The next window of the same app takes the place of the closed one. When the app has no more windows, the apps after it move to the left and fill the gap. If the current window is closed and the next one of its app is hidden or on another desktop, the next visible window becomes the current one, and its app moves to the left. Closing the last window also closes the row.
+- Tapping outside the row, the button again or Back closes it and does nothing else. The Window button closes it too, and acts on the current window as usual.
+
+#### Always visible row
+
+The row can stay visible all the time. This is a setting, and it is off by default. A triple tap on Multitasking switches it on and off, and the bar remembers it.
+
+- **Off:** the row appears when Multitasking is touched, as described above. It covers the windows and doesn't resize them.
+- **On:** the row is always there and belongs to the bar. Its space is reserved, so the bar is 96 px high and a maximized window ends above the row. The row is also there, but empty, when no window is open, and it hides and comes back together with the buttons when an app is fullscreen.
+
+With the row always visible, an icon can be tapped or flicked up at any time. All gestures on the buttons stay the same, except that a tap on Multitasking has nothing to open. Only the titles can be open or closed, by a tap on the current app if it has several windows. They close like an open row.
+
+When the row is switched on or off, the windows adapt at once, also the hidden ones and those on other desktops. Maximized windows and windows thrown to a side fill the new free space. All others keep their size and their place, and only move up if less than 64 px of them would stay visible above the bar. So every title bar stays within reach.
 
 ### Window
 
 Acts on the current window, except for the triple tap, which arranges all windows of the current desktop.
 
 - **Tap:** maximizes the window, or restores it if it is already maximized. If the app went fullscreen itself, a tap only ends that. All the other actions of this button end it too.
-- **Double tap:** makes the window full width and 75% of the screen height, centered vertically between the top of the screen and the bar.
+- **Double tap:** makes the window full width and 75% of the screen height, centered vertically between the top of the screen and the bar. An always visible app row doesn't count as screen here.
 - **Triple tap:** cascades the windows (see below).
 - **Press and move:** grabs the window as soon as the finger moves a little (10 px) in any direction, with no waiting. The window moves exactly as much as the finger and doesn't jump when it is grabbed. Lifting the finger drops it. The window stops at the top of the screen, and at least 64 px of it stay visible at the other sides. Past that it waits and follows again as soon as the finger turns back, so to move a window far down, push it up to the top first, then move down. A maximized window keeps its size while it is moved, and a tap puts it back in place.
 - **Throw:** flick the finger and let go to throw the window to a side of the screen. A short flick right from the button is enough. Up gives it the top half, down the bottom half, left the left half and right the right half. Only a real flick throws (see Flicks). After a normal move, even a fairly fast one, the window stays where it was released. Dragging a window by its title bar works the same way.
@@ -78,14 +96,16 @@ Shows up to 5 windows of the current desktop at once, hidden ones too, so that t
 - Every window gets the double-tap size: full width, 75% of the screen height.
 - The most recent window is in front and the lowest, right above the bar, also when it is the only one. It starts exactly at the left edge of the screen, so all of it is visible.
 - Each older window sits behind the next one, slightly higher and 12 px further right. The oldest is at the top of the screen. Older windows keep their full width, so their right side runs past the edge of the screen and is not visible.
-- The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen and a 48 px bar, that is about 55 px, enough for a title bar.
+- The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen that is about 55 px, or 52 px with an always visible app row, enough for a title bar.
 - With more than 5 windows, the 5 most recent are cascaded and the rest are hidden, like with a tap on Home.
 
 ## One-hand use
 
 Every gesture that starts on the bar must work with the thumb of the hand that holds the device, without reaching across the screen. That is why gestures start after a few millimeters, count movement and not position, and never make the thumb wait or travel to its target. New gestures have to follow the same rule.
 
-Only one finger controls a gesture, and other touches don't disturb it. The bar always reacts: a press on it takes over from a finger or a hand that is already resting on the screen or on the open bubble, and lifting that hand later does nothing. Between two fingers on the bar, the first one wins.
+Only one finger controls a gesture, and other touches don't disturb it. The buttons always react: a press on them takes over from a finger or a hand that is already resting on the screen or on the app row, and lifting that hand later does nothing. The app row takes over from the screen in the same way. Between two fingers on the buttons, or two on the app row, the first one wins.
+
+When the app row is visible, the buttons also react to touches up to 8 px above them, where the icons begin. So a slide that starts a bit too high still works, and doesn't close a window instead.
 
 ## Picking
 
@@ -94,16 +114,17 @@ Sliding up from Multitasking or Home picks a window or a desktop with one thumb,
 - Picking starts after 10 px up, the same small distance that starts every gesture. Every further 24 px (about 4 mm) is one step, no matter where on the screen the finger is.
 - The slide that starts it is not counted, even a long one. The steps begin when the finger slows down or turns sideways. It is still getting faster when picking starts, so it has 40 ms to reach its speed.
 - On Home, slowing down means less than 0.4 px/ms.
-- On Multitasking a quick slide has to pick the previous app every time, also when the thumb moves slowly, at a slant or in an arc. So the limit is only 0.25 px/ms, and the slide may go up to twice as far sideways as up. A clear turn to the right still begins the steps, so a quick hook up and right picks the next older app.
-- Multitasking can also be moved sideways right away: one step right picks the app after the previous one, one step left the current app. Moving down picks nothing. Lifting the finger before anything is picked leaves the bubble open, like a tap.
+- On Multitasking a quick slide has to pick the previous app every time, also when the thumb moves slowly, at a slant or in an arc. So the limit is only 0.25 px/ms, and the slide may go up to twice as far sideways as up. A clear turn to the right still begins the steps, so a quick hook up and right picks the next older app. A turn to the left is taken for the arc of the thumb.
+- It also has to pick the window used last in that app. A slow slide, like 50 px in 250 ms, would already reach the second one. So on Multitasking, steps up and down only count from 0.35 s after picking started. Steps to the sides count at once.
+- Multitasking can also be moved sideways right away: one step right picks the app after the previous one, one step left the current app. Moving down picks nothing. Lifting the finger before anything is picked leaves the row open, like a tap.
 - Only the stronger direction counts, so a slightly slanted move still goes straight.
 - Going back takes the same 24 px, counted from where the finger turned. At the end of a row or column nothing more happens, and moving back works at once. Coming back to an app picks the same window of it again.
-- A thumb rolls a little when it lifts. A step made by this roll (in the last 50 ms, with less than 10 px of movement) is taken back.
+- A thumb rolls a little when it lifts. A step made by this roll (in the last 50 ms, with less than 10 px of movement) is taken back, except the sideways step that started picking.
 - To cancel, go back to the current window or desktop. On Home it is picked first, so lifting the finger right after the swipe changes nothing.
 
 ## Flicks
 
-A flick throws a window to a side, or closes a window with the icon of its app in the bubble. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move lifts at a steady speed or slows down first.
+A flick throws a window to a side, or closes a window with the icon of its app in the app row. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move lifts at a steady speed or slows down first.
 
 - The bar compares the speed of the last 40 ms with the average speed of the last 0.4 s in the same direction. The time before the press counts as rest.
 - It is a flick when the end is at least 0.25 px/ms faster than that average. So a small flick works from rest, after a pause and out of a move. A window that has been dragged at a steady speed for at least 0.4 s stays where it is released, no matter how slow or fast, even if the finger is still moving when it lifts. A shorter drag still counts from rest, so a quick one throws.
@@ -124,11 +145,11 @@ On devices that can vibrate, the bar can be used by feel:
 - The finger may drift up to 10 px during a tap, so a sloppy tap still counts. Holding the button longer is still a tap. Sliding further without starting a swipe cancels it.
 - The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way, except on Home and Multitasking (see below).
 - It waits 0.25 s for the next tap, from lifting the finger to the next press. A second tap can be as slow as it wants.
-- When no further tap is possible, it acts at once. Home and Multitasking act on every tap at once, because their double tap only continues what the first tap started. Closing the bubble never waits either. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
+- When no further tap is possible, it acts at once. Home acts on every tap at once, because its double tap only continues what the first tap started. Multitasking shows or closes the row at once with the first tap, and only waits after the second one. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
 
 ## Values
 
-The sizes and times to tune are in `ui/config.js`. They are starting points for a real device: to try another value, add it to the address of the prototype, like `?stepPx=20&tapWaitMs=300`. The fixed sizes of the look (gaps, titles, outlines, icons) are in `ui/views.js` and `ui/bar.css`.
+The sizes and times to tune are in `ui/config.js`. They are starting points for a real device: to try another value, add it to the address of the prototype, like `?stepPx=20&tapWaitMs=300`. The fixed sizes of the look (gaps, titles, outlines, icons) are in `ui/apps.js`, `ui/desktops.js` and `ui/bar.css`.
 
 ## Open questions
 

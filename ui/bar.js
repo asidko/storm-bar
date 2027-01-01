@@ -1,5 +1,5 @@
 import { config } from './config.js'
-import { isOpeningSwipe, isQuickSlide, Picker, startsPicking, TapCounter } from './gestures.js'
+import { isOpeningSwipe, isQuickSlide, isSwipeUp, Picker, startsPicking, TapCounter } from './gestures.js'
 import { press } from './pointer.js'
 import { act, html, state } from './store.js'
 import * as windows from './windows.js'
@@ -8,41 +8,44 @@ export const tick = () => navigator.vibrate?.(config.tickMs)
 const pulse = () => navigator.vibrate?.(config.pulseMs)
 
 export const closeView = s => ({ ...s, view: null })
+export const showPicked = (s, kind, picked) => ({ ...s, view: { kind, picked } })
 export const openWindow = id => act(s => closeView(windows.focus(s, id)))
-const closeViewOr = change => s => (s.view ? closeView(s) : change(s))
+const closeViewOrHide = s => (s.view ? closeView(s) : windows.hideCurrent(s))
 
-const showBubble = s => {
-  if (!s.windows.length) return s
-  const { slotsToTheRight = windows.columnsByApp(s).length - windows.aboveButton(s).column - 0.5 } = s.view ?? {}
-  return { ...s, view: { kind: 'bubble', slotsToTheRight, wasOpen: Boolean(s.view) } }
+export const showApps = s => {
+  if (s.alwaysShowApps || !s.windows.length) return closeView(s)
+  return { ...s, view: { kind: 'apps', wasOpen: Boolean(s.view) } }
 }
-const closeBubbleIfItWasOpen = s => (s.view?.wasOpen ? closeView(s) : s)
-const openPreviousApp = s => (s.view ? closeView(windows.previousApp(s)) : s)
+const closeAppsIfTheyWereOpen = s => (s.view?.wasOpen ? closeView(s) : s)
+const openPreviousApp = s => (s.windows.length ? closeView(windows.previousApp(s)) : s)
+const switchAppRow = s => {
+  const next = windows.toggleAppRow(closeView(s))
+  localStorage.alwaysShowApps = next.alwaysShowApps
+  return next
+}
 
 const turnPage = by => s => windows.turnPage(s, by)
 const afterWait = action => ({ now: closeView, later: action })
 
 const tapActions = {
-  home: [{ now: closeViewOr(windows.hideCurrent), later: windows.keepCurrentFirst }, { now: windows.showDesktop }],
-  multitasking: [{ now: closeBubbleIfItWasOpen }, { now: openPreviousApp }],
+  home: [{ now: closeViewOrHide, later: windows.keepCurrentFirst }, { now: windows.showDesktop }],
+  multitasking: [{ now: closeAppsIfTheyWereOpen }, { later: openPreviousApp }, { now: switchAppRow }],
   window: [windows.toggleMaximize, windows.makeTall, windows.cascade].map(afterWait),
   back: [turnPage(-1), turnPage(1)].map(afterWait),
 }
 
 const taps = new TapCounter(tapActions, act)
 
-const endWaitOutsideBar = event => {
-  if (!event.target.closest('.bar')) taps.endWait()
+const endWaitBesideButtons = event => {
+  if (!state.pressed && !event.target.closest('.bar > button')) taps.endWait()
 }
-addEventListener('pointerdown', endWaitOutsideBar, true)
-
-const isSwipeUp = stroke => stroke.total.y <= -config.swipeStartPx
+addEventListener('pointerdown', endWaitBesideButtons, true)
 
 const pick = (kind, picker, choose) => {
   const show = () => {
     tick()
     const { column, row } = picker
-    act(s => ({ ...s, view: { ...s.view, kind, picked: { column, row } } }))
+    act(showPicked, kind, { column, row })
   }
   show()
   return {
@@ -63,7 +66,7 @@ export const dragWindow = id => {
       const side = stroke.flick(liftedAt)
       if (!side) return
       tick()
-      act(windows.throwTo, id, side)
+      act(windows.fill, id, side)
     },
   }
 }
@@ -75,11 +78,11 @@ const swipes = {
     return pick('desktops', picker, ({ row }) => act(s => closeView(windows.switchDesktop(s, row))))
   },
   multitasking: stroke => {
-    if (!state.view || !startsPicking(stroke)) return
+    if (!state.windows.length || !startsPicking(stroke)) return
     const columns = windows.columnsByApp(state)
     const sizes = columns.map(column => column.length)
-    const picker = new Picker(stroke, { sizes, ...windows.aboveButton(state), isOpening: isQuickSlide })
-    return pick('bubble', picker, ({ column, row }) => openWindow(columns[column][row].id))
+    const options = { sizes, ...windows.aboveButton(state), isOpening: isQuickSlide, rowsAfterMs: config.slideMs }
+    return pick('apps', new Picker(stroke, options), ({ column, row }) => openWindow(columns[column][row].id))
   },
   window: () => {
     const win = windows.current(state)
@@ -98,11 +101,11 @@ const peek = () => {
 
 const pressButton = (event, name) =>
   press(event, {
-    onBar: true,
+    priority: 2,
     start: () => {
       tick()
       taps.press(name)
-      act(s => ({ ...(name === 'multitasking' ? showBubble(s) : s), pressed: name }))
+      act(s => ({ ...(name === 'multitasking' ? showApps(s) : s), pressed: name }))
     },
     tap: () => (name === 'back' && state.view ? act(closeView) : taps.tap()),
     drag: stroke => {
@@ -128,18 +131,14 @@ const icons = {
 
 export const isBarHidden = s => isFullscreen(s) && !s.view && !s.pressed && !s.peeking
 
-const lookOf = (name, { pressed, view }) => {
-  if (name === 'multitasking' && view?.kind === 'bubble') return 'pressed has-bubble'
-  return pressed === name ? 'pressed' : ''
-}
-
-export const Bar = ({ s }) => html`
+export const Bar = ({ pressed, children }) => html`
   <nav class="bar" onPointerMove=${() => state.peeking && peek()}>
+    ${children}
     ${Object.entries(icons).map(
       ([name, icon]) => html`
         <button
           key=${name}
-          class=${lookOf(name, s)}
+          class=${pressed === name ? 'pressed' : ''}
           aria-label=${name}
           onPointerDown=${event => pressButton(event, name)}
         >
@@ -152,7 +151,7 @@ export const Bar = ({ s }) => html`
 
 const swipeEdge = event =>
   press(event, {
-    onBar: true,
+    priority: 2,
     drag: stroke => {
       if (!isSwipeUp(stroke)) return
       peek()
