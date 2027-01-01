@@ -184,15 +184,14 @@ function cascadeRect(i, n, W, H) {
   return { x: (n - 1 - i) * SPEC.cascadeShift, y: i * (H - SPEC.barHeight - h) / (n - 1), w: W, h }
 }
 
-// Windows grouped by app: the most recent app is last, the most recent window of an app is first.
+// Windows grouped by app, most recent first: the current app is on the left, right above the Multitasking button.
 function byApp(wins) {
-  const apps = [...new Set(wins.map(w => w.app).reverse())].reverse()
-  return apps.map(app => wins.filter(w => w.app === app).reverse())
+  const recent = [...wins].reverse()
+  return [...new Set(recent.map(w => w.app))].map(app => recent.filter(w => w.app === app))
 }
 
 // picked: id of the window under the finger during a swipe, undefined when opened with a tap
 function Multitasking({ wins, picked, onPick, onClose, onDismiss }) {
-  const row = useRef()
   const apps = byApp(wins)
   const front = apps.findIndex(group => group.some(w => w.id === picked))
   const fan = i => picked !== undefined && {
@@ -200,8 +199,7 @@ function Multitasking({ wins, picked, onPick, onClose, onDismiss }) {
     left: (1 - SPEC.pickWidth) * (apps.length > 1 ? i / (apps.length - 1) : 0.5) * 100 + '%',
     zIndex: apps.length - Math.abs(i - front),
   }
-  useEffect(() => { row.current.scrollLeft = row.current.scrollWidth }, []) // most recent app is on the right
-  return html`<div className=${`overlay tasks ${picked !== undefined ? 'picking' : ''}`} ref=${row} onClick=${onDismiss}>
+  return html`<div className=${`overlay tasks ${picked !== undefined ? 'picking' : ''}`} onClick=${onDismiss}>
     ${apps.map((group, i) => html`<section key=${group[0].app} className=${i > front ? 'after' : ''} style=${fan(i) || undefined}>
       ${group.map(w => html`<${Win} key=${w.id} win=${w} state=${w.id === picked ? 'picked current' : ''}
         onClick=${e => { e.stopPropagation(); onPick(w) }} onClose=${() => onClose(w)} />`)}
