@@ -20,6 +20,8 @@ Rules:
 - Agree on the check before building: what to look at, where, and when it counts as passed.
 - After a small change, run only the affected tests (`node tests/run.js 'name'`) and look at a screenshot of what changed.
 - Before a commit that changes `ui/`, run the full suite once: `run.js`, `strokes.mjs` and `random.js`. `tests/README.md` tells how.
+- After a change in `shared/`, run `node tests/native.mjs`: it compares the Rust code with the prototype on random cases, in a few seconds.
+- After a change in `desktop-xfce/`, run `python3 desktop-xfce/tests/run.py 'name'` for the affected tests. Before a commit run all of them, with `1/2` and `2/2` side by side. It uses the bar on a throwaway XFCE desktop, with a mouse. Nothing here can send real touches, those are checked on a tablet.
 - New behavior gets its test in the same commit.
 
 ## Code
@@ -28,9 +30,9 @@ The bar itself is written in Rust. Each desktop has its own separate native impl
 
 - `shared/`: common modules used by more than one desktop
 - `ui/`: the prototype, a web page built with React. Only the bar and its views get implemented natively. The desktop, icons and windows around it are a mock that gives the bar something to control, so keep them minimal.
-- `tests/`: the tests of the prototype
+- `tests/`: the tests of the prototype, and the comparison of `shared/` with it
 - `icons/`: the app icon. `storm-bar.svg` is the main one, `storm-bar-pink.svg` is the alternative for places where the dark one doesn't fit. The PNG and ICO files are exported from the SVG.
-- `desktop-xfce/`
+- `desktop-xfce/`: the bar for XFCE on X11. `install.sh` installs it.
 - `desktop-windows/`
 - `desktop-kde/`
 - `desktop-gnome/`

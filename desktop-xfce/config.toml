@@ -1,0 +1,17 @@
+# Settings of storm-bar. They apply as soon as this file is saved.
+# All sizes are in px, before scaling.
+
+# Lifts the bar above the edge, for devices that use the edge for their own swipes.
+bottom_margin = 0
+
+# Covers a desktop panel at the bottom. If false, the bar sits above it.
+hide_bottom_panel = true
+
+# Keeps the row of open apps visible. A triple tap on Multitasking switches it too.
+always_show_apps = false
+
+# Ticks when a button is pressed. Needs termux-vibrate from Termux:API.
+vibration = true
+
+# Size of the bar: 1, 1.5, 2 and so on. 0 follows the window scaling of XFCE.
+scale = 0

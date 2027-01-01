@@ -1,0 +1,13 @@
+[package]
+name = "storm-bar"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+cosmic-text = { version = "0.19.0", default-features = false, features = ["std", "swash"] }
+rustix = { version = "1.1.7", features = ["event", "fs"] }
+serde = { version = "1.0.230", features = ["derive"] }
+storm-bar-shared = { path = "../shared" }
+tiny-skia = "0.12.0"
+toml = "1.2.3"
+x11rb = { version = "0.14.0", features = ["shape", "xinput", "xtest"] }

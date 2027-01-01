@@ -157,7 +157,7 @@ On devices that can vibrate, the bar can be used by feel:
 ## On a real desktop
 
 - **Settings** are in one TOML file and apply as soon as it is saved. There is no settings window for now.
-- **Bottom margin:** lifts the bar above the edge, for devices that use the edge for their own swipes, like Android. The strip below is black and belongs to the bar, but ignores touches. It is 0 by default.
+- **Bottom margin:** lifts the bar above the edge, for devices that use the edge for their own swipes, like Android. The strip below is black and belongs to the bar, but ignores touches. It is 0 by default. Over a fullscreen app the strip hides together with the bar, and the swipe that shows the bar can start up to 20 px above the strip.
 - **Panels of the desktop:** a panel at the top stays, and windows end below it. The bar covers a panel at the bottom. This can be switched off, then the bar sits above it. The bar never changes the settings of the desktop, so the old panel is back as soon as the bar quits.
 - **On-screen keyboard:** the bar stays visible right above it.
 - **Desktops view:** each window is a simple drawing in its real place, an outline with its icon and title, because desktops don't draw the windows of the other virtual desktops.
@@ -166,6 +166,10 @@ On devices that can vibrate, the bar can be used by feel:
 ### XFCE
 
 The first version runs on X11, on XFCE in Termux with Termux:X11 in direct touch mode. It has every feature of the prototype. Remote desktops and Windows come after it.
+
+- **Size:** the bar follows the window scaling of XFCE. The settings can set another size.
+- **Back and forward** press the side button of the mouse in the middle of the visible part of the current window.
+- **Names in the app row:** windows of one app are counted from the second one on, like "Files 2", and the title of the window follows.
 
 ## Values
 

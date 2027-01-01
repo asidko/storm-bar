@@ -1,0 +1,4 @@
+[package]
+name = "storm-bar-shared"
+version.workspace = true
+edition.workspace = true
