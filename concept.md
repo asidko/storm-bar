@@ -37,8 +37,8 @@ Acts on the current window, except for the triple tap, which arranges all open w
 - **Tap:** maximizes the window, or restores it if it is already maximized.
 - **Double tap:** makes the window full width and 75% of the screen height, centered vertically between the top of the screen and the bar.
 - **Triple tap:** cascades the open windows (see below).
-- **Swipe up and hold:** when the finger rests for a moment (about 0.25 s), the window starts following it in any direction, until the finger is lifted. Because moving starts from where the finger rests and not from the bar, there is room to move the window down as well as up.
-- **Throw:** while moving a window, flick the finger and let go to throw the window to a side of the screen. Up gives it the top half, down the bottom half, left the left half and right the right half. If the finger stops before letting go, the window just stays where it is. Dragging a window by its title bar works the same way.
+- **Press and move:** grabs the window as soon as the finger moves a little (10 px) in any direction, with no waiting. The window moves exactly as much as the finger and doesn't jump when it is grabbed. Lifting the finger drops it. To move a window far down, push it up to the top first, then move down.
+- **Throw:** flick the finger and let go to throw the window to a side of the screen. A short flick right from the button is enough. Up gives it the top half, down the bottom half, left the left half and right the right half. Only a real flick throws. After a normal move, even a fairly fast one, the window stays where it was released. Dragging a window by its title bar works the same way.
 
 ### Back
 
@@ -57,11 +57,15 @@ Shows up to 5 windows at once, so that the top border of each one is visible and
 - The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen and a 48 px bar, that is about 55 px, enough for a title bar.
 - With more than 5 windows open, the 5 most recent are cascaded and the rest are minimized.
 
+## One-hand use
+
+Every gesture that starts on the bar must work with the thumb of the hand that holds the device, without reaching across the screen. That is why gestures start after a few millimeters, count movement and not position, and never make the thumb wait or travel to its target. New gestures have to follow the same rule.
+
 ## Picking
 
 Swiping up from Multitasking or Home picks a window or a desktop with one thumb, using small moves like on a gamepad D-pad. The finger stays near the bar and never has to reach the thing it picks.
 
-- Every 32 px of movement is one step, no matter where on the screen the finger is.
+- The view opens after 14 px up, and every further 24 px (about 4 mm) is one step, no matter where on the screen the finger is.
 - Only the stronger direction counts, so a slightly slanted move still goes straight.
 - At the end of a row or column nothing more happens, and moving back works at once.
 - To cancel, go back to where it started, or just lift the finger right after the swipe: the current window or desktop stays.
@@ -75,6 +79,7 @@ On devices that can vibrate, the bar can be used by feel:
 
 ## Tap detection
 
+- The finger may drift a little during a tap, so a sloppy tap still counts.
 - The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way.
 - It waits about 0.3 s for the next tap. This is a starting value, to be tuned on a real device.
 - When no further tap is possible, it acts at once. Home only has a single tap, so it reacts instantly.
