@@ -21,6 +21,7 @@ pub struct Overlay {
     pub id: Window,
     place: Option<Place>,
     shown: Option<Pixmap>,
+    spare: Option<Pixmap>,
     sent: SequenceNumber,
     shape: Option<Vec<Place>>,
 }
@@ -51,7 +52,7 @@ impl Overlay {
         let id = x.conn.generate_id()?;
         x.conn.create_window(depth, id, x.root, 0, 0, 1, 1, 0, class, visual, &look.override_redirect(1))?;
         introduce(x, id)?;
-        Ok(Self { id, place: None, shown: None, sent: 0, shape: None })
+        Ok(Self { id, place: None, shown: None, spare: None, sent: 0, shape: None })
     }
 
     pub fn is_shown(&self) -> bool {
@@ -85,7 +86,13 @@ impl Overlay {
         }
         self.place = place;
         self.shown = None;
+        self.spare = None;
         Ok(true)
+    }
+
+    pub fn spare(&mut self, (w, h): (u16, u16)) -> Option<Pixmap> {
+        let (w, h) = (w.into(), h.into());
+        self.spare.take().filter(|map| (map.width(), map.height()) == (w, h)).or_else(|| Pixmap::new(w, h))
     }
 
     pub fn paint(&mut self, x: &X, mut map: Pixmap, blends: bool) -> Result<()> {
@@ -108,7 +115,7 @@ impl Overlay {
                 self.sent = first;
             }
         }
-        self.shown = Some(map);
+        self.spare = self.shown.replace(map);
         Ok(())
     }
 
@@ -140,7 +147,7 @@ fn changed(old: Option<&Pixmap>, new: &Pixmap) -> Option<Place> {
     };
     let (mut left, mut right, mut top, mut bottom) = (w, 0, None, 0);
     for (y, (old, new)) in old.data().chunks(4 * w).zip(new.data().chunks(4 * w)).enumerate() {
-        if old == new {
+        if old.iter().zip(new).fold(0, |bits, (old, new)| bits | (old ^ new)) == 0 {
             continue;
         }
         let differs = |x: &usize| old[4 * x..4 * x + 4] != new[4 * x..4 * x + 4];

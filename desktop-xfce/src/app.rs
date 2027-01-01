@@ -546,8 +546,9 @@ impl App {
             panel.draw_ground(&mut canvas);
             self.ground = Some((ground, canvas.into_map()));
         }
-        if let Some((_, map)) = &self.ground {
-            let mut canvas = Canvas::over(map.clone(), corner, scale, &mut self.fonts);
+        if let (Some((_, ground)), Some(mut map)) = (&self.ground, self.panel.spare(size)) {
+            map.data_mut().copy_from_slice(ground.data());
+            let mut canvas = Canvas::over(map, corner, scale, &mut self.fonts);
             panel.draw(&mut canvas);
             self.panel.paint(&self.x, canvas.into_map(), self.blends)?;
         }
@@ -560,7 +561,8 @@ impl App {
         if self.desktops.put(&self.x, Some(Place { x: 0, y: 0, w, h }))? {
             self.raise()?;
         }
-        if let Some(mut canvas) = Canvas::new((w, h), (0.0, 0.0), scale, &mut self.fonts) {
+        if let Some(map) = self.desktops.spare((w, h)) {
+            let mut canvas = Canvas::over(map, (0.0, 0.0), scale, &mut self.fonts);
             let origin = (self.wm.area.x / scale, self.wm.area.y / scale);
             let look = Look::of_desktops(&self.bar.settings, self.blends);
             draw::desktops(&mut canvas, &self.bar, picked, look, origin, &self.wm.clients);
