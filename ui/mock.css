@@ -33,17 +33,12 @@ main {
 }
 
 button {
+  display: grid;
+  place-items: center;
   border: 0;
   background: none;
   font: inherit;
   color: inherit;
-}
-
-svg {
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
 }
 
 .phone {
@@ -127,7 +122,8 @@ svg {
   background: #d2e0e9;
 }
 
-.desktop.covered {
+.desktop.covered,
+.picture .desktop {
   bottom: 0;
 }
 
@@ -139,6 +135,10 @@ svg {
   font-size: 160px;
   line-height: 1;
   color: #aac0cc;
+}
+
+.picture .wallpaper {
+  display: none;
 }
 
 .icons {
@@ -155,20 +155,6 @@ svg {
   gap: 4px;
   font-weight: 600;
   text-transform: capitalize;
-}
-
-.icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  color: #fff;
-}
-
-.icon svg {
-  width: 80%;
 }
 
 .icons .icon {
@@ -188,28 +174,6 @@ svg {
 .icon.parole { background: #7f273f; }
 .icon.settings { background: #4b5763; }
 
-header {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: 1;
-  min-width: 0;
-  padding: 0 6px;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.frame > header {
-  padding-right: 0;
-}
-
-.name,
-.history b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .window {
   position: absolute;
   display: flex;
@@ -222,11 +186,16 @@ header {
 }
 
 .frame {
-  flex: none;
   display: flex;
   height: 26px;
   border-bottom: 2px solid var(--ink);
   background: #eceef1;
+}
+
+.frame > header {
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
 }
 
 .active > .frame {
@@ -240,8 +209,6 @@ header {
 
 .frame button {
   width: 36px;
-  display: grid;
-  place-items: center;
 }
 
 .frame button svg {
@@ -277,8 +244,7 @@ header {
   color: #b6bcc3;
 }
 
-.page li {
-  list-style: none;
+.page p {
   padding: 9px 10px;
   border-bottom: 1px solid #c9ced3;
 }
@@ -294,7 +260,7 @@ header {
   color: #5f6872;
 }
 
-.terminal li {
+.terminal p {
   padding: 3px 10px;
   border: 0;
 }

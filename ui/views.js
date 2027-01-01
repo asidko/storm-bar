@@ -1,6 +1,6 @@
 import { closeView, openWindow, tick } from './bar.js'
 import { config } from './config.js'
-import { side } from './gestures.js'
+import { direction } from './gestures.js'
 import { Desktop, Page, Title, titlePx } from './mock.js'
 import { press } from './pointer.js'
 import { act, html } from './store.js'
@@ -17,12 +17,12 @@ const layOutColumn = (s, column, maxWidth) => {
   const fullHeight = win => cardTitlePx + (win.h - titlePx) * scale
   const stackHeight = column.reduce((sum, win, i) => sum + fullHeight(win) * (i ? 1 - cardOverlap : 1), 0)
   const squeeze = Math.min(1, (areaHeight(s) - 2 * gap) / stackHeight)
-  let top = 0
+  let top = gap
   const cards = column.map((win, i) => {
     const height = Math.floor(fullHeight(win) * squeeze)
-    const bottom = i ? top - Math.round(height * cardOverlap) : 0
+    const bottom = i ? top - Math.round(height * cardOverlap) : top
     top = bottom + height
-    return { win, width: Math.ceil(Math.max(win.w * scale, cardMinPx)), height, bottom: bottom + gap }
+    return { win, width: Math.ceil(Math.max(win.w * scale, cardMinPx)), height, bottom }
   })
   return { app: column[0].app, width: Math.max(...cards.map(card => card.width)), cards }
 }
@@ -37,58 +37,46 @@ const Card = ({ win, width, height, bottom, layer, look = '', onPointerDown }) =
   <div class=${`card ${look}`} style=${{ width, height, bottom, zIndex: layer }} onPointerDown=${onPointerDown}>
     <${Title} win=${win} />
     <${Picture} w=${win.w} h=${win.h - titlePx} width=${width}>
-      <${Page} id=${win.id} app=${win.app} page=${win.page} />
+      <${Page} app=${win.app} page=${win.page} />
     <//>
   </div>
 `
 
 const carry = (card, win, { last }) => {
   const offset = stroke => Math.min(stroke.last.y - last.y, 0)
-  const isFar = stroke => -offset(stroke) >= card.offsetHeight * config.closePart
-  const put = (y, closing) => {
+  const isFar = y => -y >= card.offsetHeight * config.closePart
+  const put = y => {
     card.style.transform = `translateY(${y}px)`
-    card.classList.toggle('closing', closing)
+    card.classList.toggle('closing', isFar(y))
   }
-  const drop = () => put(0, false)
   return {
-    move: stroke => put(offset(stroke), isFar(stroke)),
+    move: stroke => put(offset(stroke)),
     lift: (stroke, liftedAt) => {
-      const closing = isFar(stroke) || stroke.flick(liftedAt) === 'up'
-      drop()
-      if (!closing) return
+      if (!isFar(offset(stroke)) && stroke.flick(liftedAt) !== 'up') return put(0)
       tick()
       act(s => {
         const next = close(s, win.id)
         return next.windows.length ? next : closeView(next)
       })
     },
-    cancel: drop,
+    cancel: () => put(0),
   }
 }
 
-const scrollByMouse = ({ pointerType, currentTarget }) => {
+const pressOverview = (event, win) => {
+  const { currentTarget, pointerType } = event
   const row = currentTarget.closest('.overview')
-  return pointerType === 'mouse' && { move: stroke => (row.scrollLeft -= stroke.delta.x) }
-}
-
-const pressCard = (event, win) => {
-  const card = event.currentTarget
-  const scroll = scrollByMouse(event)
+  const scroll = pointerType === 'mouse' && { move: stroke => (row.scrollLeft -= stroke.delta.x) }
   press(event, {
-    tap: () => openWindow(win.id),
-    drag: stroke => (side(stroke.total) === 'up' ? carry(card, win, stroke) : scroll),
+    tap: () => (win ? openWindow(win.id) : act(closeView)),
+    drag: stroke => (win && direction(stroke.total) === 'up' ? carry(currentTarget, win, stroke) : scroll),
   })
-}
-
-const pressOverview = event => {
-  const scroll = scrollByMouse(event)
-  press(event, { tap: () => act(closeView), drag: () => scroll })
 }
 
 export const Overview = ({ s }) => html`
   <div class="overview" style=${{ gap, padding: `0 ${gap}px` }} onPointerDown=${pressOverview}>
     ${columnsByApp(s, s.view.apps)
-      .map(column => layOutColumn(s, column, s.w * config.cardWidth))
+      .map(column => layOutColumn(s, column, s.w * config.cardMaxWidth))
       .map(
         ({ app, width, cards }) => html`
           <div key=${app} class="column" style=${{ width }}>
@@ -98,7 +86,7 @@ export const Overview = ({ s }) => html`
                   key=${card.win.id}
                   ...${card}
                   layer=${cards.length - i}
-                  onPointerDown=${event => pressCard(event, card.win)}
+                  onPointerDown=${event => pressOverview(event, card.win)}
                 />
               `,
             )}
@@ -109,10 +97,10 @@ export const Overview = ({ s }) => html`
 `
 
 const layOutFan = (s, windowsByApp) => {
-  const { fanCardWidth, cardMinPx, stripMinPx, stripMaxPx } = config
+  const { fanCardMaxWidth, cardMinPx, stripMinPx, stripMaxPx } = config
   const room = s.w - 2 * (gap + pickedLinePx)
   const others = windowsByApp.length - 1
-  const maxWidth = Math.max(cardMinPx, Math.min(s.w * fanCardWidth, room - others * stripMinPx))
+  const maxWidth = Math.max(cardMinPx, Math.min(s.w * fanCardMaxWidth, room - others * stripMinPx))
   const columns = windowsByApp.map(column => layOutColumn(s, column, maxWidth))
   const width = Math.max(...columns.map(column => column.width))
   const free = (room - width) / Math.max(others, 1)

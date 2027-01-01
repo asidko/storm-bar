@@ -1,3 +1,9 @@
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
 .bar {
   position: absolute;
   inset: auto 0 0;
@@ -11,8 +17,6 @@
 
 .bar button {
   flex: 1;
-  display: grid;
-  place-items: center;
 }
 
 .bar svg {
@@ -69,6 +73,36 @@
 
 .column.open {
   margin: 0 3px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  color: #fff;
+}
+
+.icon svg {
+  width: 80%;
 }
 
 .card {
@@ -177,15 +211,10 @@
 }
 
 .desktops > .card {
-  --bar: 0px;
   position: relative;
 }
 
 .desktops > .card.picked {
   z-index: 1;
   margin-block: -2px;
-}
-
-.desktops .wallpaper {
-  display: none;
 }

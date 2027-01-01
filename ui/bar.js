@@ -1,7 +1,7 @@
 import { config } from './config.js'
 import { Picker, TapCounter } from './gestures.js'
 import { press } from './pointer.js'
-import { act, html, store } from './store.js'
+import { act, html, state } from './store.js'
 import * as windows from './windows.js'
 
 export const tick = () => navigator.vibrate?.(config.tickMs)
@@ -29,14 +29,13 @@ const endWaitOutsideBar = event => {
 }
 addEventListener('pointerdown', endWaitOutsideBar, true)
 
-const isUp = stroke => stroke.total.y <= -config.swipeStartPx
+const isSwipeUp = stroke => stroke.total.y <= -config.swipeStartPx
 
-const pick = (kind, picker, stroke, choose) => {
+const pick = (kind, picker, choose) => {
   const show = () => {
     tick()
     act(s => ({ ...s, view: { kind, column: picker.column, rows: [...picker.rows] } }))
   }
-  picker.follow(stroke)
   show()
   return {
     move: stroke => picker.follow(stroke) && show(),
@@ -64,29 +63,29 @@ export const dragWindow = id => {
 
 const swipes = {
   home: stroke => {
-    if (!isUp(stroke)) return
-    const picker = new Picker([config.desktops], store.state.desktop)
-    return pick('desktops', picker, stroke, ({ row }) => act(s => closeView(windows.switchDesktop(s, row))))
+    if (!isSwipeUp(stroke)) return
+    const picker = new Picker(stroke, [config.desktops], state.desktop)
+    return pick('desktops', picker, ({ row }) => act(s => closeView(windows.switchDesktop(s, row))))
   },
   multitasking: stroke => {
-    const columns = windows.columnsByApp(store.state)
-    if (!isUp(stroke) || !columns.length) return
-    const picker = new Picker(columns.map(column => column.length))
-    return pick('fan', picker, stroke, ({ column, row }) => openWindow(columns[column][row].id))
+    const columns = windows.columnsByApp(state)
+    if (!isSwipeUp(stroke) || !columns.length) return
+    const picker = new Picker(stroke, columns.map(column => column.length))
+    return pick('fan', picker, ({ column, row }) => openWindow(columns[column][row].id))
   },
   window: () => {
-    const win = windows.current(store.state)
+    const win = windows.current(state)
     return win && dragWindow(win.id)
   },
 }
 
 const isFullscreen = s => windows.current(s)?.fullscreen
 
-let hiding
+let hideTimer
 const peek = () => {
-  clearTimeout(hiding)
-  hiding = setTimeout(() => act(s => ({ ...s, peeking: false })), config.peekMs)
-  if (!store.state.peeking) act(s => ({ ...s, peeking: true }))
+  clearTimeout(hideTimer)
+  hideTimer = setTimeout(() => act(s => ({ ...s, peeking: false })), config.peekMs)
+  if (!state.peeking) act(s => ({ ...s, peeking: true }))
 }
 
 const pressButton = (event, name) =>
@@ -103,7 +102,7 @@ const pressButton = (event, name) =>
     },
     cancel: () => taps.endWait(),
     end: () => {
-      if (isFullscreen(store.state)) peek()
+      if (isFullscreen(state)) peek()
       act(s => ({ ...s, pressed: null }))
     },
   })
@@ -118,7 +117,7 @@ const icons = {
 export const isBarHidden = s => isFullscreen(s) && !s.view && !s.pressed && !s.peeking
 
 export const Bar = ({ pressed }) => html`
-  <nav class="bar" onPointerMove=${() => store.state.peeking && peek()}>
+  <nav class="bar" onPointerMove=${() => state.peeking && peek()}>
     ${Object.entries(icons).map(
       ([name, icon]) => html`
         <button
@@ -137,7 +136,7 @@ export const Bar = ({ pressed }) => html`
 const swipeEdge = event =>
   press(event, {
     drag: stroke => {
-      if (!isUp(stroke)) return
+      if (!isSwipeUp(stroke)) return
       peek()
       return { lift: peek }
     },

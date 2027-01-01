@@ -3,7 +3,7 @@ import { config } from './config.js'
 const length = ({ x, y }) => Math.hypot(x, y)
 const between = (a, b) => ({ x: b.x - a.x, y: b.y - a.y })
 
-export const side = ({ x, y }) =>
+export const direction = ({ x, y }) =>
   Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'
 
 export class Stroke {
@@ -14,7 +14,7 @@ export class Stroke {
   }
 
   get last() {
-    return this.points[this.points.length - 1]
+    return this.points.at(-1)
   }
 
   get total() {
@@ -22,7 +22,7 @@ export class Stroke {
   }
 
   get delta() {
-    return between(this.points[this.points.length - 2], this.last)
+    return between(this.points.at(-2), this.last)
   }
 
   add(point) {
@@ -30,7 +30,6 @@ export class Stroke {
     const movesLate = points.length === 1 && point.t - origin.t > config.restMs
     if (movesLate) points.push({ ...origin, t: point.t - config.restMs })
     points.push(point)
-    while (points.length > 2 && points[1].t < point.t - config.averageMs) points.shift()
     this.reach = Math.max(this.reach, length(this.total))
   }
 
@@ -46,27 +45,26 @@ export class Stroke {
     return between(this.positionAt(this.last.t - ms), this.last)
   }
 
-  speed(ms) {
-    return length(this.travel(ms)) / ms
-  }
-
   flick(liftedAt) {
-    const { releaseMs, averageMs, restMs, flickGain } = config
+    const { speedMs, averageMs, restMs, flickGain } = config
     if (liftedAt - this.last.t > restMs) return null
-    const release = this.travel(releaseMs)
+    const release = this.travel(speedMs)
     const recent = this.travel(averageMs)
     const px = length(release)
     const recentPxSameWay = Math.max(0, (recent.x * release.x + recent.y * release.y) / px)
-    return px / releaseMs - recentPxSameWay / averageMs >= flickGain ? side(release) : null
+    return px / speedMs - recentPxSameWay / averageMs >= flickGain ? direction(release) : null
   }
 }
 
 export class Picker {
-  constructor(sizes, row = 0) {
+  constructor(stroke, sizes, row = 0) {
     this.sizes = sizes
     this.column = 0
     this.rows = sizes.map((_, i) => (i ? 0 : row))
     this.opening = true
+    this.openedAt = stroke.last.t
+    this.countFrom(stroke.last.x, stroke.origin.y - config.swipeStartPx)
+    this.follow(stroke)
   }
 
   get row() {
@@ -80,15 +78,12 @@ export class Picker {
 
   follow(stroke) {
     const { last } = stroke
-    if (!this.openedAt) {
-      this.openedAt = last.t
-      this.countFrom(last.x, stroke.origin.y - config.swipeStartPx)
-    }
     if (this.opening) {
-      const { releaseMs, openingSpeed } = config
-      const swiping = stroke.speed(releaseMs) > openingSpeed && side(stroke.travel(releaseMs)) === 'up'
+      const { speedMs, openingSpeed } = config
+      const travel = stroke.travel(speedMs)
+      const swiping = length(travel) / speedMs > openingSpeed && direction(travel) === 'up'
       if (swiping) this.countFrom(last.x, last.y)
-      else this.opening = last.t - this.openedAt < releaseMs
+      else this.opening = last.t - this.openedAt < speedMs
     }
     const { column, row } = this
     while (this.step(last));

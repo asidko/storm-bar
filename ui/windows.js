@@ -8,7 +8,6 @@ export const appsByUse = s => [...new Set(s.windows.map(w => w.app))]
 export const columnsByApp = (s, apps = appsByUse(s)) =>
   apps.map(app => s.windows.filter(w => w.app === app)).filter(column => column.length)
 
-const rectOf = ({ x, y, w, h }) => ({ x, y, w, h })
 const fullArea = s => ({ x: 0, y: 0, w: s.w, h: areaHeight(s) })
 const update = (s, id, fields) => ({ ...s, windows: s.windows.map(w => (w.id === id ? { ...w, ...fields } : w)) })
 const place = (s, id, rect) => update(s, id, { ...rect, maximized: false, fullscreen: false })
@@ -44,8 +43,9 @@ export const showDesktop = s => ({
 export const toggleMaximize = withCurrent((s, win) => {
   if (win.fullscreen) return setFullscreen(s, win.id, false)
   if (win.maximized) return place(s, win.id, win.restore)
+  const { x, y, w, h } = win
   const area = fullArea(s)
-  const restore = win.w === area.w && win.h === area.h ? win.restore : rectOf(win)
+  const restore = w === area.w && h === area.h ? win.restore : { x, y, w, h }
   return update(s, win.id, { ...area, restore, maximized: true })
 })
 

@@ -122,7 +122,7 @@ export const Page = React.memo(({ id, app, page, fullscreen }) => {
       <div class="history">
         <${Arrow} path="M15 5l-7 7 7 7" works=${page > 0} />
         <${Arrow} path="M9 5l7 7-7 7" works=${page < pages.length - 1} />
-        <b>${title}</b>
+        <b class="name">${title}</b>
       </div>
       ${app === 'parole'
         ? html`
@@ -131,7 +131,7 @@ export const Page = React.memo(({ id, app, page, fullscreen }) => {
               <button onPointerDown=${toggle}>${fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button>
             </div>
           `
-        : html`<ul>${content.map(line => html`<li key=${line}>${line}</li>`)}</ul>`}
+        : content.map(line => html`<p key=${line}>${line}</p>`)}
     </div>
   `
 })

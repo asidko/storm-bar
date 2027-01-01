@@ -17,18 +17,18 @@ The bar is made for touchscreens first, but it also works with a mouse and a tou
 
 There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
 
-The views that the bar opens have a white background, so an e-ink screen doesn't flash black. Every window is a card: a title with the app's icon and name, and a picture of the window below it. Titles are never covered by other cards, and a name that is too long ends with three dots. The picked window or desktop is in front, with a black title and a thick black outline. A thin white line inside the outline makes it stand out from dark content too.
+The views that the bar opens have a white background, so an e-ink screen doesn't flash black. Every window is a card: a title with the app's icon and name, and a picture of the window's content below it. From the second window of an app on, the title also shows the window's number. Titles are never covered by other cards, and a name that is too long ends with three dots. The picked window or desktop is in front, with a black title and a thick black outline. A thin white line inside the outline makes it stand out from dark content too.
 
 ### Home
 
 - **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the Multitasking view open, a tap only closes the view.
 - **Double tap:** hides all windows of the current desktop and shows the desktop. With the Multitasking view open, it closes the view too.
-- Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest.
+- Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest. Only the order of use waits: the next window counts as the one used last when no second tap comes, so a double tap leaves the order as it was.
 - **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit: the picked one is whole, and the top of each other one is visible. Each one has its number next to it. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Multitasking
 
-- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows the cards get lower, so the whole stack fits. A row that is narrower than the screen is centered. Swiping sideways scrolls the row, and tapping a window opens it. Tapping Multitasking again, Back or the empty space closes the view. Without open windows nothing happens.
+- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows the cards get lower, so the whole stack fits. A row that is narrower than the screen is centered. Swiping sideways scrolls the row, and tapping a window opens it. Tapping Multitasking again, Back (once or twice) or the empty space closes the view. The Window button closes it too, and acts on the current window as usual. Without open windows nothing happens.
 - Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
 - The apps keep their order while the view is open. After closing a window, the next window of the same app takes its place. When the app has no more windows, the apps after it move to the left and fill the gap.
 - **Swipe a window up** in this view to close it, like on iOS. The window follows the finger. A flick closes it (see Flicks), and so does a slow swipe that goes at least 40% of the card's height: from there on the title is black with a cross, which means that letting go closes the window. Otherwise it drops back. Closing the last window also closes the view.
@@ -70,7 +70,7 @@ Shows up to 5 windows of the current desktop at once, hidden ones too, so that t
 - The most recent window is in front and the lowest, right above the bar, also when it is the only one. It starts exactly at the left edge of the screen, so all of it is visible.
 - Each older window sits behind the next one, slightly higher and 12 px further right. The oldest is at the top of the screen. Older windows keep their full width, so their right side runs past the edge of the screen and is not visible.
 - The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen and a 48 px bar, that is about 55 px, enough for a title bar.
-- With more than 5 windows, the 5 most recent are cascaded and the rest are minimized.
+- With more than 5 windows, the 5 most recent are cascaded and the rest are hidden, like with a tap on Home.
 
 ## One-hand use
 
