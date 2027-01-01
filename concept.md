@@ -201,6 +201,9 @@ On devices that can vibrate, the bar can be used by feel:
 
 The first version runs on X11, on XFCE in Termux with Termux:X11 in direct touch mode. It has every feature of the prototype. Remote desktops and Windows come after it.
 
+- **Glass:** the window manager can't blur what is behind a window. So the capsules of the transparent style let only a little of it through, and text on them stays readable over anything.
+- **Without the compositor of XFCE** nothing can be transparent. Then every style keeps its round shapes, but is solid and has a thin outline instead of a shadow. Switching the compositor on or off applies at once.
+- **No motion:** views appear and close at once in every style, so a slow device keeps up with the finger.
 - **Size:** the bar follows the window scaling of XFCE. The settings can set another size.
 - **Back and forward** press the side button of the mouse in the middle of the visible part of the current window.
 - **Names in the app row:** windows of one app are counted from the second one on, like "Files 2", and the title of the window follows.

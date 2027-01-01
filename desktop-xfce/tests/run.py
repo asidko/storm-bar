@@ -32,8 +32,8 @@ def near(got, want, px=2):
 def start_over(d):
     if d.bar_top() != 752:
         d.tap(1100, 20)
-    if "true" in d.settings.read_text():
-        d.write("")
+    d.write("")
+    d.until(lambda: d.bar_top() == 752)
     if d.active() != "todo.txt" and "todo.txt" in d.windows():
         d.run("wmctrl", "-a", "todo.txt")
         settle()
@@ -312,21 +312,108 @@ def settings_apply_when_saved(d):
 
 
 @test
+def every_style_shows_with_and_without_a_compositor(d):
+    d.run("wmctrl", "-r", ":ACTIVE:", "-e", "0,0,500,1200,300")
+    settle()
+    log = len(d.bar_log.read_text())
+    behind = d.color(1180, 600)
+    is_light = lambda y: min(bytes.fromhex(d.color(600, y))) > 180
+    for compositor in ("true", "false", "true"):
+        d.composite(compositor)
+        for style, screen, sheet in (
+            ("light", "normal", "FFF7F6"),
+            ("dark", "normal", "18222C"),
+            ("dark", "eink", "000000"),
+            ("light", "eink", "FFFFFF"),
+        ):
+            d.write(f'style = "{style}"\nscreen = "{screen}"')
+            same((compositor, style, screen, d.color(600, 776)), (compositor, style, screen, sheet))
+        d.write('style = "transparent"')
+        same((compositor, is_light(776), is_light(798)), (compositor, True, True))
+        if compositor == "false":
+            same(d.color(600, 798), behind)
+        d.tap(WINDOW, ROW)
+        settle()
+        same((compositor, is_light(798)), (compositor, True))
+        d.tap(WINDOW, ROW)
+        settle()
+    same([line for line in d.bar_log.read_text()[log:].splitlines() if "rror" in line], [])
+
+
+@test
+def the_gear_changes_the_settings(d):
+    d.tap(APPS, ROW)
+    settle()
+    d.tap(BACK, ROW - 48)
+    settle()
+    for place, setting in (
+        ((1156, 404), 'style = "dark"'),
+        ((1158, 448), 'screen = "eink"'),
+        ((1154, 536), "vibration = false"),
+        ((1154, 580), "cover_bottom_panel = true"),
+        ((1163, 624), "scale = 1"),
+        ((1163, 668), "bottom_margin = 8"),
+        ((1163, 668), "bottom_margin = 16"),
+    ):
+        d.tap(*place)
+        d.until(lambda: setting in d.settings.read_text())
+    same(d.color(600, 776), "000000")
+    same(d.color(600, 798), "000000")
+    d.tap(840, 560)
+    settle()
+    d.tap(1154, 492)
+    settle()
+    same("always_show_apps = true" in d.settings.read_text(), True)
+    d.tap(815, 500)
+    settle()
+    same(d.bar_top(), 704 - 16)
+
+
+@test
+def a_new_size_waits_until_the_finger_is_lifted(d):
+    titles = sorted(d.windows())
+    d.tap(APPS, ROW)
+    settle()
+    d.tap(BACK, ROW - 48)
+    settle()
+    d.tap(1163, 624, 5)
+    d.until(lambda: "scale = 2" in d.settings.read_text())
+    d.tap(APPS, ROW - 48)
+    settle()
+    same((sorted(d.windows()), d.active()), (titles, "todo.txt"))
+    d.tap(20, 300)
+    settle()
+    same(d.bar_top(), 704)
+
+
+@test
+def the_settings_close_like_the_row(d):
+    for place in ((BACK, ROW), (815, 500), (HOME, ROW)):
+        d.tap(APPS, ROW)
+        settle()
+        d.tap(BACK, ROW - 48)
+        settle()
+        open_color = d.color(840, 560)
+        d.tap(*place)
+        settle()
+        same((place, d.bar_top(), d.color(840, 560) != open_color, d.active()), (place, 752, True, "todo.txt"))
+
+
+@test
 def the_bar_covers_a_panel_at_the_bottom_or_sits_above_it(d):
     panel, _ = d.start("xfce4-panel", "--disable-wm-check")
     place = ["xfconf-query", "-c", "xfce4-panel", "-p", "/panels/panel-1/position", "-n", "-t", "string"]
     work_area = lambda: int(d.prop("root", "_NET_WORKAREA").split(", ")[3])
     d.until(lambda: work_area() < 752)
     d.run(*place, "-s", "p=10;x=0;y=0")
-    d.until(lambda: work_area() == 752)
-    same(d.bar_top(), 752)
-    d.write("hide_bottom_panel = false")
-    same(d.bar_top() < 740, True)
+    d.until(lambda: d.bar_top() < 740)
     same(work_area(), d.bar_top())
+    d.write("cover_bottom_panel = true")
+    same((d.bar_top(), work_area()), (752, 752))
     d.write("")
+    same(d.bar_top() < 740, True)
     panel.terminate()
-    settle()
-    same(d.bar_top(), 752)
+    d.until(lambda: d.bar_top() == 752)
 
 
 @test

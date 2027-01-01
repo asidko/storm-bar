@@ -4,6 +4,7 @@ set -eu
 url=${STORM_BAR_URL:-https://github.com/asidko/storm-bar/releases/latest/download}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 autostart=$config/autostart/storm-bar.desktop
+log=${TMPDIR:-/tmp}/storm-bar.log
 
 case ${PREFIX:-} in
 */com.termux/*) bin=$PREFIX/bin ;;
@@ -21,8 +22,8 @@ stop_bar() {
 
 if [ "${1:-}" = --remove ]; then
     stop_bar
-    rm -f "$bin/storm-bar" "$autostart"
-    echo "storm-bar is removed. Your settings are still in $config/storm-bar"
+    rm -rf "$bin/storm-bar" "$autostart" "$config/storm-bar" "$log"
+    echo "storm-bar is removed, with its settings. Your desktop is as it was before."
     exit 0
 fi
 
@@ -54,9 +55,8 @@ OnlyShowIn=XFCE;
 END
 
 echo "Installed $("$bin/storm-bar" --version) to $bin/storm-bar"
-echo "Settings: $config/storm-bar/config.toml"
+echo "Settings: tap the second button, then the gear at the right"
 
-log=${TMPDIR:-/tmp}/storm-bar.log
 nohup "$bin/storm-bar" >"$log" 2>&1 </dev/null &
 sleep 1
 if kill -0 $! 2>/dev/null; then

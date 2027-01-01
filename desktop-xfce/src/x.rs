@@ -4,11 +4,15 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use x11rb::connection::{Connection as _, RequestConnection as _};
+use x11rb::protocol::xfixes::{ConnectionExt as _, SelectionEventMask};
 use x11rb::protocol::xproto::*;
 use x11rb::rust_connection::{DefaultStream, RustConnection};
 use x11rb::wrapper::ConnectionExt as _;
 
 pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+pub const MASTERS: u16 = 1;
+const DEPTH_WITH_ALPHA: u8 = 32;
 
 x11rb::atom_manager! {
     pub Atoms: AtomsCookie {
@@ -25,6 +29,7 @@ x11rb::atom_manager! {
         _NET_FRAME_EXTENTS,
         _NET_MOVERESIZE_WINDOW,
         _NET_NUMBER_OF_DESKTOPS,
+        _NET_WM_CM_S0,
         _NET_WM_DESKTOP,
         _NET_WM_ICON,
         _NET_WM_NAME,
@@ -35,7 +40,6 @@ x11rb::atom_manager! {
         _NET_WM_STATE_MAXIMIZED_VERT,
         _NET_WM_STATE_SKIP_TASKBAR,
         _NET_WM_STRUT_PARTIAL,
-        _NET_WM_WINDOW_OPACITY,
         _NET_WM_WINDOW_TYPE,
         _NET_WM_WINDOW_TYPE_DOCK,
         _NET_WM_WINDOW_TYPE_NORMAL,
@@ -50,6 +54,9 @@ pub struct X {
     pub conn: RustConnection,
     pub root: Window,
     pub depth: u8,
+    pub visual: Visualid,
+    pub colormap: Colormap,
+    pub pen: Gcontext,
     pub atoms: Atoms,
     pub time: std::cell::Cell<Timestamp>,
 }
@@ -60,8 +67,31 @@ impl X {
         conn.prefetch_maximum_request_bytes();
         let atoms = Atoms::new(&conn)?.reply()?;
         let screen = &conn.setup().roots[screen];
-        let (root, depth) = (screen.root, screen.root_depth);
-        Ok(Self { conn, root, depth, atoms, time: std::cell::Cell::new(x11rb::CURRENT_TIME) })
+        let root = screen.root;
+        let with_alpha = screen.allowed_depths.iter().find(|depth| depth.depth == DEPTH_WITH_ALPHA);
+        let with_alpha = with_alpha.and_then(|depth| depth.visuals.iter().find(|v| v.class == VisualClass::TRUE_COLOR));
+        let (depth, visual) =
+            with_alpha.map_or((screen.root_depth, screen.root_visual), |visual| (DEPTH_WITH_ALPHA, visual.visual_id));
+        let colormap = conn.generate_id()?;
+        conn.create_colormap(ColormapAlloc::NONE, colormap, root, visual)?;
+        let (sheet, pen) = (conn.generate_id()?, conn.generate_id()?);
+        conn.create_pixmap(depth, sheet, root, 1, 1)?;
+        conn.create_gc(pen, sheet, &CreateGCAux::new())?;
+        conn.free_pixmap(sheet)?;
+        Ok(Self { conn, root, depth, visual, colormap, pen, atoms, time: std::cell::Cell::new(x11rb::CURRENT_TIME) })
+    }
+
+    pub fn watch_compositor(&self) -> Result<()> {
+        self.conn.xfixes_query_version(5, 0)?.reply()?;
+        let changes = SelectionEventMask::SET_SELECTION_OWNER
+            | SelectionEventMask::SELECTION_WINDOW_DESTROY
+            | SelectionEventMask::SELECTION_CLIENT_CLOSE;
+        self.conn.xfixes_select_selection_input(self.root, self.atoms._NET_WM_CM_S0, changes)?;
+        Ok(())
+    }
+
+    pub fn can_blend(&self) -> bool {
+        self.depth == DEPTH_WITH_ALPHA && self.owner(self.atoms._NET_WM_CM_S0).is_some()
     }
 
     pub fn screen_size(&self) -> Result<(u16, u16)> {
@@ -99,21 +129,21 @@ impl X {
     }
 
     pub fn window_scaling(&self) -> Option<f64> {
-        let owner = self.settings_owner()?;
+        let owner = self.owner(self.atoms._XSETTINGS_S0)?;
         let settings = self.bytes(owner, self.atoms._XSETTINGS_SETTINGS)?;
         xsetting(&settings, "Gdk/WindowScalingFactor").filter(|scale| *scale > 0).map(f64::from)
     }
 
     pub fn watch_settings(&self) -> Result<()> {
-        if let Some(owner) = self.settings_owner() {
+        if let Some(owner) = self.owner(self.atoms._XSETTINGS_S0) {
             let events = ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
             self.conn.change_window_attributes(owner, &events)?;
         }
         Ok(())
     }
 
-    fn settings_owner(&self) -> Option<Window> {
-        let reply = self.conn.get_selection_owner(self.atoms._XSETTINGS_S0).ok()?.reply().ok()?;
+    fn owner(&self, selection: Atom) -> Option<Window> {
+        let reply = self.conn.get_selection_owner(selection).ok()?.reply().ok()?;
         (reply.owner != x11rb::NONE).then_some(reply.owner)
     }
 

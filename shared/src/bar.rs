@@ -1,5 +1,6 @@
 use crate::config::*;
 use crate::gestures::{Direction, Picker, Point, Position, Stroke};
+use crate::settings::{Setting, Settings};
 use crate::taps::{Action, Button, TapCounter};
 use crate::windows::{WindowId, Windows};
 
@@ -7,6 +8,7 @@ use crate::windows::{WindowId, Windows};
 pub enum View {
     Desktops { picked: usize },
     Apps { was_open: bool, picked: Option<Position> },
+    Settings,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +16,9 @@ pub enum Target {
     Button(Button),
     Icon(usize),
     Title(usize),
+    Gear,
+    Popup,
+    Setting(Setting, usize),
     Edge,
     Outside,
 }
@@ -22,8 +27,8 @@ impl Target {
     fn priority(self) -> u8 {
         match self {
             Self::Button(_) | Self::Edge => 2,
-            Self::Icon(_) | Self::Title(_) => 1,
-            Self::Outside => 0,
+            Self::Icon(_) | Self::Title(_) | Self::Gear | Self::Setting(..) => 1,
+            Self::Popup | Self::Outside => 0,
         }
     }
 }
@@ -35,7 +40,7 @@ pub enum Effect {
     Back,
     Forward,
     Stack,
-    SaveAppRow,
+    SaveSettings,
 }
 
 enum Drag {
@@ -57,6 +62,7 @@ struct Touch {
 
 pub struct Bar {
     pub windows: Windows,
+    pub settings: Settings,
     pub desktops: usize,
     pub view: Option<View>,
     pub pressed: Option<Button>,
@@ -69,9 +75,10 @@ pub struct Bar {
 }
 
 impl Bar {
-    pub fn new(windows: Windows, desktops: usize) -> Self {
+    pub fn new(windows: Windows, desktops: usize, settings: Settings) -> Self {
         Self {
             windows,
+            settings,
             desktops,
             view: None,
             pressed: None,
@@ -104,8 +111,16 @@ impl Bar {
         self.taps.deadline().is_some()
     }
 
-    pub fn row_shown(&self) -> bool {
-        self.windows.always_show_apps || matches!(self.view, Some(View::Apps { .. }))
+    pub fn is_touched(&self) -> bool {
+        self.touch.is_some()
+    }
+
+    pub fn is_row_open(&self) -> bool {
+        matches!(self.view, Some(View::Apps { .. } | View::Settings))
+    }
+
+    pub fn is_row_shown(&self) -> bool {
+        self.windows.always_show_apps || self.is_row_open()
     }
 
     pub fn picked(&self) -> Option<Position> {
@@ -144,6 +159,12 @@ impl Bar {
         self.peeking = true;
     }
 
+    fn keep(&mut self, now: f64) {
+        if self.is_fullscreen() {
+            self.peek(now);
+        }
+    }
+
     pub fn windows_changed(&mut self) {
         let uses_windows = self.touch.as_ref().is_some_and(|touch| {
             matches!(touch.target, Target::Icon(_) | Target::Title(_)) || matches!(touch.drag, Some(Drag::Apps(..)))
@@ -153,9 +174,6 @@ impl Bar {
         }
         if self.picked().is_some() {
             self.show_apps();
-        }
-        if self.windows.list.is_empty() {
-            self.view = None;
         }
     }
 
@@ -167,7 +185,7 @@ impl Bar {
             .touch
             .as_ref()
             .is_some_and(|other| other.finger != finger && other.target.priority() >= target.priority());
-        if taken {
+        if taken || target == Target::Popup {
             return;
         }
         self.stop();
@@ -198,7 +216,8 @@ impl Bar {
                 touch.window = self.windows.id_at(picked);
                 self.show_picked(picked);
             }
-            Target::Edge | Target::Outside => {}
+            Target::Gear => self.keep(point.t),
+            _ => {}
         }
         self.touch = Some(touch);
     }
@@ -246,9 +265,7 @@ impl Bar {
     fn end(&mut self, touch: &Touch, keeps_titles: bool, now: f64) {
         match touch.target {
             Target::Button(_) => {
-                if self.is_fullscreen() {
-                    self.peek(now);
-                }
+                self.keep(now);
                 self.pressed = None;
             }
             Target::Icon(_) | Target::Title(_) if !keeps_titles && self.view.is_some() => self.show_apps(),
@@ -265,9 +282,24 @@ impl Bar {
                 }
             }
             Target::Icon(_) | Target::Title(_) if !touch.offers_titles => self.open(touch.window),
+            Target::Gear if self.view == Some(View::Settings) => self.show_apps(),
+            Target::Gear => self.view = Some(View::Settings),
+            Target::Setting(setting, part) => self.change(setting, part),
             Target::Outside => self.view = None,
             _ => {}
         }
+    }
+
+    fn change(&mut self, setting: Setting, part: usize) {
+        let before = self.settings.clone();
+        self.settings.press(setting, part);
+        if self.settings == before {
+            return;
+        }
+        if setting == Setting::AlwaysShowApps {
+            self.windows.toggle_app_row();
+        }
+        self.effects.extend([Effect::Tick, Effect::SaveSettings]);
     }
 
     fn start_drag(&mut self, touch: &Touch, now: f64) -> Option<Drag> {
@@ -355,6 +387,9 @@ impl Bar {
                 if rise(stroke) >= CLOSE_PX {
                     self.effects.push(Effect::Tick);
                     self.windows.close_app(app);
+                    if self.windows.list.is_empty() {
+                        self.view = None;
+                    }
                 }
             }
             Some(Drag::Edge) => self.peek(now),
@@ -379,8 +414,8 @@ impl Bar {
     }
 
     fn show_apps(&mut self) {
-        let shows = !self.windows.always_show_apps && !self.windows.list.is_empty();
-        self.view = shows.then_some(View::Apps { was_open: self.view.is_some(), picked: None });
+        let opens = !self.windows.always_show_apps;
+        self.view = opens.then_some(View::Apps { was_open: self.view.is_some(), picked: None });
     }
 
     fn is_fullscreen(&self) -> bool {
@@ -411,7 +446,8 @@ impl Bar {
             Action::SwitchAppRow => {
                 self.view = None;
                 self.windows.toggle_app_row();
-                self.effects.push(Effect::SaveAppRow);
+                self.settings.always_show_apps = self.windows.always_show_apps;
+                self.effects.push(Effect::SaveSettings);
             }
             Action::ToggleMaximize => self.windows.toggle_maximize(),
             Action::MakeTall => self.windows.make_tall(),

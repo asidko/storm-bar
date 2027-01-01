@@ -1,5 +1,7 @@
 mod app;
 mod draw;
+mod look;
+mod overlay;
 mod paint;
 mod settings;
 mod title_drag;

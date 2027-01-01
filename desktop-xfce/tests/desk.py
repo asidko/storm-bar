@@ -8,6 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 BAR = Path(os.environ.get("BAR", HERE.parent.parent / "target/debug/storm-bar"))
+HEADROOM = 28
 
 
 class Desk:
@@ -55,12 +56,21 @@ class Desk:
 
     def bar_top(self):
         found = self.run("xdotool", "search", "--onlyvisible", "--class", "Storm-bar", check=False).stdout.split()
-        tops = [self.place(window) for window in found]
-        return min((y for x, y, w, h in tops if w > 1 and y > 0), default=None)
+        tops = sorted(y for x, y, w, h in filter(None, map(self.place, found)) if w > 1)
+        covers_screen = tops[:1] == [0]
+        return tops[-1] + (HEADROOM if covers_screen else 0) if tops else None
 
     def place(self, window):
-        lines = self.run("xdotool", "getwindowgeometry", "--shell", str(window)).stdout.splitlines()
+        lines = self.run("xdotool", "getwindowgeometry", "--shell", str(window), check=False).stdout.splitlines()
         return tuple(int(line.split("=")[1]) for line in lines[1:5])
+
+    def color(self, x, y):
+        shot = self.run("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-").stdout
+        return shot.splitlines()[-1].split("#")[1][:6]
+
+    def composite(self, on):
+        self.run("xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-n", "-t", "bool", "-s", on)
+        time.sleep(0.5)
 
     def write(self, settings):
         self.settings.write_text(settings)

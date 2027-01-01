@@ -2,11 +2,10 @@ use std::collections::HashMap;
 
 use storm_bar_shared::bar::Bar;
 use storm_bar_shared::windows::{Part, Place, Rect, Window as Win, WindowId, Windows};
-use tiny_skia::Pixmap;
 use x11rb::protocol::xproto::*;
 use x11rb::protocol::xtest::ConnectionExt as _;
 
-use crate::paint::icon_from;
+use crate::paint::Icon;
 use crate::x::{Result, X};
 
 const ALL_DESKTOPS: u32 = u32::MAX;
@@ -53,7 +52,7 @@ pub struct Client {
     pub name: String,
     pub number: usize,
     pub title: String,
-    pub icon: Option<Pixmap>,
+    pub icon: Option<Icon>,
     borders: Rect,
     settled: Option<Rect>,
     ours: bool,
@@ -201,7 +200,7 @@ impl Wm {
             sticky: false,
         };
         client.title = read_title(x, window);
-        client.icon = icon_from(&x.numbers(window, x.atoms._NET_WM_ICON));
+        client.icon = Icon::from(&x.numbers(window, x.atoms._NET_WM_ICON));
         self.clients.insert(window, client);
         self.settle(bar, window, &seen);
     }
@@ -233,7 +232,7 @@ impl Wm {
     pub fn refresh_look(&mut self, x: &X, window: WindowId, property: Atom) -> bool {
         let Some(client) = self.clients.get_mut(&window) else { return false };
         if property == x.atoms._NET_WM_ICON {
-            client.icon = icon_from(&x.numbers(window, property));
+            client.icon = Icon::from(&x.numbers(window, property));
         } else if property == x.atoms._NET_WM_NAME || property == u32::from(AtomEnum::WM_NAME) {
             client.title = read_title(x, window);
         } else {

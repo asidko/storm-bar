@@ -1,5 +1,7 @@
 use storm_bar_shared::bar::{Bar, Effect, Target, View};
 use storm_bar_shared::gestures::Point;
+use storm_bar_shared::layout::Layout;
+use storm_bar_shared::settings::{Setting, Settings, Style};
 use storm_bar_shared::taps::Button;
 use storm_bar_shared::windows::{Place, Rect, Window, Windows};
 
@@ -17,7 +19,7 @@ fn bar() -> Bar {
         restore: None,
     };
     let list = vec![window(1, "files"), window(2, "browser")];
-    Bar::new(Windows { w: 1200.0, h: 800.0, always_show_apps: false, desktop: 0, list }, 4)
+    Bar::new(Windows { w: 1200.0, h: 800.0, always_show_apps: false, desktop: 0, list }, 4, Settings::default())
 }
 
 fn at(x: f64, y: f64, t: f64) -> Point {
@@ -61,4 +63,59 @@ fn the_first_of_two_fingers_on_the_buttons_wins() {
     bar.wake(1000.0);
     assert!(bar.take_effects().contains(&Effect::Back));
     assert!(bar.windows.list.iter().all(|window| !window.hidden));
+}
+
+fn tap(bar: &mut Bar, target: Target, t: f64) {
+    bar.down(THUMB, at(0.0, 0.0, t), target);
+    bar.up(THUMB, at(0.0, 0.0, t + 50.0));
+}
+
+#[test]
+fn the_gear_opens_the_settings_and_closes_them_again() {
+    let mut bar = bar();
+    tap(&mut bar, Target::Button(Button::Multitasking), 0.0);
+    bar.wake(1000.0);
+    tap(&mut bar, Target::Gear, 1000.0);
+    assert_eq!(bar.view, Some(View::Settings));
+    bar.take_effects();
+    tap(&mut bar, Target::Setting(Setting::Style, 2), 1100.0);
+    assert_eq!((bar.settings.style, bar.take_effects()), (Style::Dark, vec![Effect::Tick, Effect::SaveSettings]));
+    tap(&mut bar, Target::Setting(Setting::Style, 2), 1200.0);
+    assert_eq!(bar.take_effects(), []);
+    tap(&mut bar, Target::Popup, 1300.0);
+    assert_eq!(bar.view, Some(View::Settings));
+    tap(&mut bar, Target::Gear, 1400.0);
+    assert!(bar.is_row_open() && bar.view != Some(View::Settings));
+    tap(&mut bar, Target::Gear, 1500.0);
+    tap(&mut bar, Target::Outside, 1600.0);
+    assert_eq!(bar.view, None);
+}
+
+#[test]
+fn steps_go_to_the_next_listed_value() {
+    let mut settings = Settings { scale: 1.4, bottom_margin: 48.0, ..Settings::default() };
+    settings.press(Setting::BottomMargin, 1);
+    settings.press(Setting::Size, 1);
+    assert_eq!((settings.scale, settings.bottom_margin), (1.5, 48.0));
+    settings.press(Setting::Size, 0);
+    settings.press(Setting::BottomMargin, 0);
+    assert_eq!((settings.scale, settings.bottom_margin), (1.25, 40.0));
+}
+
+#[test]
+fn many_icons_and_the_gear_share_the_row_evenly() {
+    let mut bar = bar();
+    bar.windows.always_show_apps = true;
+    for id in 3..=10 {
+        let window = Window { id, app: format!("app {id}"), ..bar.windows.list[0].clone() };
+        bar.windows.list.push(window);
+    }
+    let layout = Layout::of(&bar, 360.0);
+    let middle = |rect: &Rect| rect.x + rect.w / 2.0;
+    let mut middles: Vec<f64> = layout.cells.iter().map(middle).collect();
+    middles.extend(layout.gear.as_ref().map(middle));
+    assert_eq!((middles.len(), middles[0], middles[1]), (11, 45.0, 135.0));
+    assert!(middles[1..].windows(2).all(|pair| (pair[1] - pair[0] - 217.0 / 9.5).abs() < 0.01));
+    bar.windows.list.truncate(2);
+    assert_eq!(Layout::of(&bar, 360.0).gear.as_ref().map(middle), Some(315.0));
 }

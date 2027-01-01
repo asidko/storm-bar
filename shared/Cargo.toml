@@ -2,3 +2,6 @@
 name = "storm-bar-shared"
 version.workspace = true
 edition.workspace = true
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }

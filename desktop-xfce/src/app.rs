@@ -4,28 +4,30 @@ use std::time::Duration;
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use storm_bar_shared::bar::{Bar, Effect, Target, View};
 use storm_bar_shared::config::{EDGE_PX, PULSE_MS, TICK_MS};
-use storm_bar_shared::gestures::Point;
+use storm_bar_shared::gestures::{Direction, Point};
 use storm_bar_shared::layout::Layout;
+use storm_bar_shared::settings::Settings;
 use storm_bar_shared::taps::Button;
-use storm_bar_shared::windows::{Rect, WindowId, Windows};
-use x11rb::connection::{Connection as _, RequestConnection as _};
+use storm_bar_shared::windows::{Part, WindowId, Windows};
+use tiny_skia::Pixmap;
+use x11rb::connection::{Connection as _, RequestConnection as _, SequenceNumber};
 use x11rb::protocol::Event;
-use x11rb::protocol::shape::{self, ConnectionExt as _};
 use x11rb::protocol::xinput::{
     self, ButtonPressEvent, ConnectionExt as _, PointerEventFlags, TouchBeginEvent, XIEventMask,
 };
 use x11rb::protocol::xproto::{ConnectionExt as _, *};
 use x11rb::wrapper::ConnectionExt as _;
 
-use crate::draw;
+use crate::draw::{self, Ground, HEADROOM_PX};
+use crate::look::Look;
+use crate::overlay::{Overlay, Place, introduce};
 use crate::paint::{Canvas, Fonts};
-use crate::settings::{Settings, SettingsFile};
+use crate::settings::SettingsFile;
 use crate::title_drag::TitleDrag;
 use crate::vibration::Vibration;
 use crate::wm::{Area, Wm};
-use crate::x::{Clock, Result, X};
+use crate::x::{Clock, MASTERS, Result, X};
 
-const MASTERS: u16 = 1;
 const MOUSE: u32 = 0;
 const OWN_PRESS_MS: f64 = 20.0;
 const SIDE_BACK: u8 = 8;
@@ -40,9 +42,10 @@ struct Contact {
     time: Timestamp,
 }
 
-struct Overlay {
-    id: WindowId,
-    place: Option<(u16, u16, u16)>,
+#[derive(Clone, Copy, PartialEq)]
+struct Size {
+    scale: f64,
+    margin: f64,
 }
 
 #[derive(PartialEq)]
@@ -51,28 +54,29 @@ struct Scene {
     pressed: Option<Button>,
     carried_px: f64,
     hidden: bool,
+    strip: bool,
     columns: Vec<Vec<WindowId>>,
-    windows: Option<Windows>,
-    height: f64,
 }
 
 pub struct App {
     x: X,
     clock: Clock,
     file: SettingsFile,
-    settings: Settings,
     fonts: Fonts,
     vibration: Vibration,
     bar: Bar,
     wm: Wm,
     screen: (u16, u16),
-    pen: Gcontext,
+    size: Size,
+    blends: bool,
     holder: WindowId,
-    panel: Overlay,
     desktops: Overlay,
-    outside: Overlay,
+    panel: Overlay,
+    pad: Overlay,
     edge: Overlay,
+    ground: Option<(Ground, Pixmap)>,
     scene: Option<Scene>,
+    desktops_scene: Option<(usize, Windows)>,
     strut: [u32; 12],
     title_drag: TitleDrag,
     press_elsewhere: Option<f64>,
@@ -85,15 +89,13 @@ impl App {
         x.conn.extension_information(xinput::X11_EXTENSION_NAME)?.ok_or("the display has no XInput")?;
         x.conn.xinput_xi_query_version(2, 2)?.reply()?;
 
-        let pen = x.conn.generate_id()?;
-        x.conn.create_gc(pen, x.root, &CreateGCAux::new())?;
         let holder = create_holder(&x)?;
         let mut clock = Clock::new();
         clock.event(take_over(&x, holder)?);
 
-        let panel = Overlay::drawn(&x)?;
         let desktops = Overlay::drawn(&x)?;
-        let outside = Overlay::invisible(&x)?;
+        let panel = Overlay::drawn(&x)?;
+        let pad = Overlay::invisible(&x)?;
         let edge = Overlay::invisible(&x)?;
         let root_events = EventMask::PROPERTY_CHANGE | EventMask::STRUCTURE_NOTIFY;
         x.conn.change_window_attributes(x.root, &ChangeWindowAttributesAux::new().event_mask(root_events))?;
@@ -103,29 +105,31 @@ impl App {
             | XIEventMask::RAW_BUTTON_RELEASE;
         x.conn.xinput_xi_select_events(x.root, &[xinput::EventMask { deviceid: MASTERS, mask: vec![raw] }])?;
         x.watch_settings()?;
+        x.watch_compositor()?;
 
         let file = SettingsFile::open();
         let settings = file.read().unwrap_or_default();
-        let screen = x.screen_size()?;
         let windows = Windows { w: 1.0, h: 1.0, always_show_apps: false, desktop: 0, list: Vec::new() };
         let area = Area { x: 0.0, y: 0.0, scale: 1.0 };
         let mut app = Self {
-            bar: Bar::new(windows.clone(), 1),
-            wm: Wm::new(area, windows),
+            size: Size { scale: 1.0, margin: 0.0 },
+            wm: Wm::new(area, windows.clone()),
+            bar: Bar::new(windows, 1, settings),
             fonts: Fonts::load(),
             vibration: Vibration::new(),
+            screen: x.screen_size()?,
+            blends: x.can_blend(),
             x,
             clock,
             file,
-            settings,
-            screen,
-            pen,
             holder,
-            panel,
             desktops,
-            outside,
+            panel,
+            pad,
             edge,
+            ground: None,
             scene: None,
+            desktops_scene: None,
             strut: [0; 12],
             title_drag: TitleDrag::default(),
             press_elsewhere: None,
@@ -138,8 +142,8 @@ impl App {
 
     pub fn run(mut self) -> Result<()> {
         loop {
-            while let Some(event) = self.x.conn.poll_for_event()? {
-                self.handle(event)?;
+            while let Some((event, after)) = self.x.conn.poll_for_event_with_sequence()? {
+                self.handle(event, after)?;
             }
             let now = self.clock.now();
             if self.press_elsewhere.take_if(|until| *until <= now).is_some() {
@@ -155,10 +159,13 @@ impl App {
             }
             self.apply()?;
             self.wm.pull(&self.x, &mut self.bar, now);
+            if self.size != self.wanted_size() {
+                self.fit()?;
+            }
             self.show()?;
             self.x.conn.flush()?;
-            match self.x.conn.poll_for_event()? {
-                Some(event) => self.handle(event)?,
+            match self.x.conn.poll_for_event_with_sequence()? {
+                Some((event, after)) => self.handle(event, after)?,
                 None => self.sleep()?,
             }
         }
@@ -184,20 +191,20 @@ impl App {
         }
         if ready.get(1).is_some_and(|fd| !fd.revents().is_empty()) {
             self.file.forget_changes();
-            if let Some(settings) = self.file.read().filter(|settings| *settings != self.settings) {
-                self.settings = settings;
+            if let Some(settings) = self.file.read().filter(|settings| *settings != self.bar.settings) {
+                self.bar.settings = settings;
                 self.fit()?;
             }
         }
         Ok(())
     }
 
-    fn handle(&mut self, event: Event) -> Result<()> {
+    fn handle(&mut self, event: Event, after: SequenceNumber) -> Result<()> {
         match event {
-            Event::XinputTouchBegin(e) => self.press(&touch(&e), e.detail + 1)?,
+            Event::XinputTouchBegin(e) => self.press(&touch(&e), e.detail + 1),
             Event::XinputTouchUpdate(e) => self.drag(&touch(&e), e.detail + 1),
             Event::XinputTouchEnd(e) => self.release(&touch(&e), e.detail + 1),
-            Event::XinputButtonPress(e) if e.detail == 1 && !is_emulated(&e) => self.press(&mouse(&e), MOUSE)?,
+            Event::XinputButtonPress(e) if e.detail == 1 && !is_emulated(&e) => self.press(&mouse(&e), MOUSE),
             Event::XinputMotion(e) if !is_emulated(&e) => {
                 let contact = mouse(&e);
                 self.hover(&contact);
@@ -231,7 +238,16 @@ impl App {
                 self.x.watch_settings()?;
                 self.fit()?;
             }
-            Event::Expose(e) if e.count == 0 && e.window != self.holder => self.scene = None,
+            Event::XfixesSelectionNotify(_) => {
+                self.blends = self.x.can_blend();
+                self.redraw();
+            }
+            Event::Expose(e) if e.count == 0 => {
+                let shown = if e.window == self.desktops.id { &mut self.desktops } else { &mut self.panel };
+                if shown.exposed(after) {
+                    self.redraw();
+                }
+            }
             Event::Error(error) if self.log_input => println!("{error:?}"),
             Event::SelectionClear(e) if e.selection == self.x.atoms._STORM_BAR => std::process::exit(0),
             _ => {}
@@ -279,7 +295,7 @@ impl App {
             self.wm.mark_stale(window);
         } else if self.wm.refresh_look(&self.x, window, atom) && (atom == a._NET_WM_ICON || self.bar.picked().is_some())
         {
-            self.scene = None;
+            self.redraw();
         }
         Ok(())
     }
@@ -287,7 +303,12 @@ impl App {
     fn read_desktops(&mut self) {
         let count = self.x.number(self.x.root, self.x.atoms._NET_NUMBER_OF_DESKTOPS).unwrap_or(1);
         self.bar.desktops = count.max(1) as usize;
+        self.redraw();
+    }
+
+    fn redraw(&mut self) {
         self.scene = None;
+        self.desktops_scene = None;
     }
 
     fn read_windows(&mut self) -> Result<()> {
@@ -295,7 +316,6 @@ impl App {
         self.fit_before_windows()?;
         self.wm.read_list(&self.x, &mut self.bar, self.holder)?;
         self.bar.windows_changed();
-        self.scene = None;
         self.fit()
     }
 
@@ -303,23 +323,30 @@ impl App {
         if self.wm.clients.is_empty() { self.fit() } else { Ok(()) }
     }
 
+    fn wanted_size(&self) -> Size {
+        let Settings { scale, bottom_margin, .. } = self.bar.settings;
+        let waits = self.bar.view == Some(View::Settings) || self.bar.is_touched();
+        if waits { self.size } else { Size { scale, margin: bottom_margin.max(0.0) } }
+    }
+
     fn scale(&self) -> f64 {
-        let asked = Some(self.settings.scale).filter(|scale| *scale > 0.0);
+        let asked = Some(self.size.scale).filter(|scale| *scale > 0.0);
         let from_environment = || std::env::var("GDK_SCALE").ok()?.parse().ok();
         asked.or_else(|| self.x.window_scaling()).or_else(from_environment).unwrap_or(1.0).clamp(0.5, 8.0)
     }
 
     fn lift_px(&self) -> f64 {
-        let panel = if self.settings.hide_bottom_panel { 0.0 } else { self.wm.struts.panel };
+        let panel = if self.bar.settings.cover_bottom_panel { 0.0 } else { self.wm.struts.panel };
         panel.max(self.wm.struts.keyboard)
     }
 
     fn margin_px(&self, scale: f64) -> f64 {
-        (self.settings.bottom_margin.max(0.0) * scale).round()
+        (self.size.margin * scale).round()
     }
 
     fn fit(&mut self) -> Result<()> {
         self.apply()?;
+        self.size = self.wanted_size();
         let scale = self.scale();
         let struts = self.wm.struts;
         let (w, h) = (f64::from(self.screen.0), f64::from(self.screen.1));
@@ -327,11 +354,11 @@ impl App {
         let free_w = ((w - struts.left - struts.right) / scale).max(1.0);
         let free_h = ((h - struts.top - self.margin_px(scale) - self.lift_px()) / scale).max(1.0);
         let windows = &self.bar.windows;
-        let shown = self.settings.always_show_apps;
+        let shown = self.bar.settings.always_show_apps;
         if area != self.wm.area || (free_w, free_h, shown) != (windows.w, windows.h, windows.always_show_apps) {
             self.wm.resize(&mut self.bar, area, free_w, free_h, shown);
         }
-        self.scene = None;
+        self.redraw();
         self.reserve()
     }
 
@@ -351,12 +378,11 @@ impl App {
     fn apply(&mut self) -> Result<()> {
         let now = self.clock.now();
         let effects = self.bar.take_effects();
-        if effects.contains(&Effect::SaveAppRow) {
-            self.settings.always_show_apps = self.bar.windows.always_show_apps;
-            if let Err(error) = self.file.save_app_row(self.settings.always_show_apps) {
+        if effects.contains(&Effect::SaveSettings) {
+            if let Err(error) = self.file.save(&self.bar.settings) {
                 eprintln!("storm-bar: cannot save the settings: {error}");
             }
-            self.reserve()?;
+            self.fit()?;
         }
         self.wm.push(&self.x, &self.bar, effects.contains(&Effect::Stack), now)?;
         for effect in effects {
@@ -365,14 +391,14 @@ impl App {
                 Effect::Pulse => self.tick(PULSE_MS),
                 Effect::Back => self.wm.press_side_button(&self.x, &self.bar, SIDE_BACK)?,
                 Effect::Forward => self.wm.press_side_button(&self.x, &self.bar, SIDE_FORWARD)?,
-                Effect::Stack | Effect::SaveAppRow => {}
+                Effect::Stack | Effect::SaveSettings => {}
             }
         }
         Ok(())
     }
 
     fn tick(&self, ms: u32) {
-        if self.settings.vibration {
+        if self.bar.settings.vibration {
             self.vibration.play(ms);
         }
     }
@@ -388,25 +414,19 @@ impl App {
         point
     }
 
-    fn press(&mut self, event: &Contact, finger: u32) -> Result<()> {
+    fn press(&mut self, event: &Contact, finger: u32) {
         self.press_elsewhere = None;
         let point = self.point(event);
-        let target = if event.window == self.outside.id {
-            Some(Target::Outside)
-        } else if event.window == self.edge.id {
-            Some(Target::Edge)
-        } else if event.window == self.panel.id {
+        let hit = || {
             let layout = self.layout();
             let top = self.panel_top(layout.height) / self.wm.area.scale;
-            layout.hit(point.x, point.y - top)
-        } else {
-            None
+            layout.hit(point.x, point.y - top).or(self.bar.view.is_some().then_some(Target::Outside))
         };
+        let target = if event.window == self.edge.id { Some(Target::Edge) } else { hit() };
         match target {
             Some(target) => self.bar.down(finger, point, target),
             None => self.bar.press_elsewhere(),
         }
-        Ok(())
     }
 
     fn drag(&mut self, event: &Contact, finger: u32) {
@@ -423,7 +443,7 @@ impl App {
         let t = self.clock.event(event.time);
         let bottom = f64::from(self.screen.1) - f64::from(event.y) / 65536.0;
         let pushed = event.window == self.edge.id && bottom <= 2.0 * self.wm.area.scale;
-        if pushed || (event.window == self.panel.id && self.bar.is_peeking()) {
+        if pushed || (event.window == self.pad.id && self.bar.is_peeking()) {
             self.bar.peek(t);
         }
     }
@@ -437,138 +457,117 @@ impl App {
         f64::from(self.screen.1) - self.lift_px() - self.margin_px(scale) - (height * scale).round()
     }
 
-    fn raise(&mut self) -> Result<()> {
-        for overlay in [&self.outside, &self.desktops, &self.panel, &self.edge] {
-            if overlay.place.is_some() {
-                let above = ConfigureWindowAux::new().stack_mode(StackMode::ABOVE);
-                self.x.conn.configure_window(overlay.id, &above)?;
-            }
+    fn raise(&self) -> Result<()> {
+        for overlay in [&self.desktops, &self.panel, &self.pad, &self.edge].into_iter().filter(|each| each.is_shown()) {
+            let above = ConfigureWindowAux::new().stack_mode(StackMode::ABOVE);
+            self.x.conn.configure_window(overlay.id, &above)?;
         }
         Ok(())
+    }
+
+    fn has_strip(&self) -> bool {
+        let filled = |win: &storm_bar_shared::windows::Window| match win.place.part {
+            Some(Part::Side(side)) => side != Direction::Up,
+            part => part.is_some(),
+        };
+        let shows_desktops = matches!(self.bar.view, Some(View::Desktops { .. }));
+        !shows_desktops && self.bar.windows.current().is_some_and(|win| !win.fullscreen && filled(win))
     }
 
     fn show(&mut self) -> Result<()> {
-        let layout = self.layout();
-        let shows_desktops = matches!(self.bar.view, Some(View::Desktops { .. }));
         let scene = Scene {
-            view: self.bar.view,
+            view: self.bar.view.map(|view| match view {
+                View::Desktops { .. } => View::Desktops { picked: 0 },
+                view => view,
+            }),
             pressed: self.bar.pressed,
             carried_px: self.bar.carried_px,
             hidden: self.bar.is_hidden(),
+            strip: self.has_strip(),
             columns: self.bar.windows.ids_by_app(),
-            windows: shows_desktops.then(|| self.bar.windows.clone()),
-            height: layout.height,
         };
-        if self.scene.as_ref() == Some(&scene) {
-            return Ok(());
+        if self.scene.as_ref() != Some(&scene) {
+            self.show_panel(&scene)?;
+            self.scene = Some(scene);
         }
+        let Some(View::Desktops { picked }) = self.bar.view else {
+            self.desktops_scene = None;
+            self.desktops.put(&self.x, None)?;
+            return Ok(());
+        };
+        if self.desktops_scene.as_ref().is_none_or(|(shown, windows)| (*shown, windows) != (picked, &self.bar.windows))
+        {
+            self.show_desktops(picked)?;
+            self.desktops_scene = Some((picked, self.bar.windows.clone()));
+        }
+        Ok(())
+    }
+
+    fn show_panel(&mut self, scene: &Scene) -> Result<()> {
         let (w, h) = self.screen;
         let scale = self.wm.area.scale;
-        let top = self.panel_top(layout.height).clamp(0.0, f64::from(h) - 1.0) as u16;
-        let panel_h = h - top - self.lift_px() as u16;
-
         let margin = self.margin_px(scale);
-        let edge_px = (EDGE_PX * scale + margin) as u16;
-        self.edge.put(&self.x, scene.hidden.then_some((h - edge_px.min(h - 1), w, edge_px)))?;
-        let open = matches!(self.bar.view, Some(View::Apps { .. }));
-        self.outside.put(&self.x, open.then_some((0, w, h)))?;
-        self.desktops.put(&self.x, shows_desktops.then_some((0, w, top.max(1))))?;
-        self.panel.put(&self.x, (!scene.hidden).then_some((top, w, panel_h)))?;
-        if open || shows_desktops {
-            self.raise()?;
+        let layout = self.layout();
+        let top = self.panel_top(layout.height).clamp(0.0, f64::from(h) - 1.0);
+        let bottom = f64::from(h) - self.lift_px();
+        let place = |top: f64, bottom: f64| Place { x: 0, y: top as i16, w, h: (bottom - top).max(1.0) as u16 };
+
+        let edge_px = (EDGE_PX * scale + margin).min(f64::from(h) - 1.0);
+        let edge = scene.hidden.then(|| place(f64::from(h) - edge_px, f64::from(h)));
+        let touched = if self.bar.view.is_some() { place(0.0, f64::from(h)) } else { place(top, bottom) };
+        let pad = (!scene.hidden).then_some(touched);
+        let highest = layout.popup.as_ref().map_or(0.0, |popup| popup.rect.y) - HEADROOM_PX;
+        let highest = (top + (highest * scale).floor()).max(0.0);
+        let panel = (!scene.hidden).then(|| place(highest, bottom));
+        let moved = self.edge.put(&self.x, edge)? | self.pad.put(&self.x, pad)? | self.panel.put(&self.x, panel)?;
+        if moved {
+            if self.bar.view.is_some() {
+                self.raise()?;
+            }
+            self.x.conn.flush()?;
         }
-        if let Some(View::Desktops { picked }) = self.bar.view
-            && let Some(mut canvas) = Canvas::new(w, top.max(1), scale, &mut self.fonts)
-        {
-            let size = Rect { x: 0.0, y: 0.0, w: f64::from(w) / scale, h: f64::from(top) / scale };
-            let origin = (self.wm.area.x / scale, self.wm.area.y / scale);
-            draw::desktops(&mut canvas, &self.bar, picked, size, origin, &self.wm.clients);
-            self.desktops.paint(&self.x, self.pen, canvas)?;
-        }
-        if !scene.hidden
-            && let Some(mut canvas) = Canvas::new(w, panel_h, scale, &mut self.fonts)
-        {
-            draw::bar(&mut canvas, &self.bar, &layout, f64::from(w) / scale, margin / scale, &self.wm.clients);
-            self.panel.paint(&self.x, self.pen, canvas)?;
-        }
-        self.scene = Some(scene);
-        Ok(())
-    }
-}
-
-impl Overlay {
-    fn drawn(x: &X) -> Result<Self> {
-        let screen = &x.conn.setup().roots[0];
-        let look = CreateWindowAux::new()
-            .background_pixel(screen.black_pixel)
-            .bit_gravity(Gravity::SOUTH_WEST)
-            .event_mask(EventMask::EXPOSURE);
-        let overlay = Self::create(x, WindowClass::INPUT_OUTPUT, x.depth, look)?;
-        x.set_numbers(overlay.id, x.atoms._NET_WM_WINDOW_OPACITY, AtomEnum::CARDINAL, &[u32::MAX])?;
-        let whole = Rectangle { x: 0, y: 0, width: u16::MAX, height: u16::MAX };
-        let order = ClipOrdering::UNSORTED;
-        x.conn.shape_rectangles(shape::SO::SET, shape::SK::BOUNDING, order, overlay.id, 0, 0, &[whole])?;
-        Ok(overlay)
-    }
-
-    fn invisible(x: &X) -> Result<Self> {
-        Self::create(x, WindowClass::INPUT_ONLY, 0, CreateWindowAux::new())
-    }
-
-    fn create(x: &X, class: WindowClass, depth: u8, look: CreateWindowAux) -> Result<Self> {
-        let id = x.conn.generate_id()?;
-        x.conn.create_window(depth, id, x.root, 0, 0, 1, 1, 0, class, 0, &look.override_redirect(1))?;
-        introduce(x, id)?;
-        let fingers = XIEventMask::TOUCH_BEGIN | XIEventMask::TOUCH_UPDATE | XIEventMask::TOUCH_END;
-        let mouse = XIEventMask::BUTTON_PRESS | XIEventMask::BUTTON_RELEASE | XIEventMask::MOTION;
-        let events = xinput::EventMask { deviceid: MASTERS, mask: vec![fingers | mouse] };
-        x.conn.xinput_xi_select_events(id, &[events])?;
-        Ok(Self { id, place: None })
-    }
-
-    fn put(&mut self, x: &X, place: Option<(u16, u16, u16)>) -> Result<()> {
-        if place == self.place {
+        if scene.hidden {
             return Ok(());
         }
-        match place {
-            Some((top, w, h)) => {
-                let place = ConfigureWindowAux::new().x(0).y(i32::from(top)).width(u32::from(w)).height(u32::from(h));
-                x.conn.configure_window(self.id, &place.stack_mode(StackMode::ABOVE))?;
-                if self.place.is_none() {
-                    x.conn.map_window(self.id)?;
-                }
-            }
-            None => {
-                x.conn.unmap_window(self.id)?;
-            }
+        let panel = draw::Panel {
+            bar: &self.bar,
+            layout: &layout,
+            look: Look::of(&self.bar.settings, self.blends),
+            clients: &self.wm.clients,
+            width: f64::from(w) / scale,
+            margin: margin / scale,
+            strip: scene.strip,
+        };
+        let size = (w, place(highest, bottom).h);
+        let corner = (0.0, highest - top);
+        let ground = panel.ground(size, scale);
+        if self.ground.as_ref().is_none_or(|(known, _)| *known != ground) {
+            let Some(mut canvas) = Canvas::new(size, corner, scale, &mut self.fonts) else { return Ok(()) };
+            panel.draw_ground(&mut canvas);
+            self.ground = Some((ground, canvas.into_map()));
         }
-        self.place = place;
-        Ok(())
-    }
-
-    fn paint(&self, x: &X, pen: Gcontext, canvas: Canvas) -> Result<()> {
-        let (w, h) = (canvas.map.width() as u16, canvas.map.height() as usize);
-        let bytes = canvas.into_bytes();
-        let line = usize::from(w) * 4;
-        let lines = ((x.conn.maximum_request_bytes() - 64) / line).clamp(1, h);
-        for (i, part) in bytes.chunks(lines * line).enumerate() {
-            let (top, height) = ((i * lines) as i16, (part.len() / line) as u16);
-            x.conn.put_image(ImageFormat::Z_PIXMAP, self.id, pen, w, height, 0, top, 0, x.depth, part)?;
+        if let Some((_, map)) = &self.ground {
+            let mut canvas = Canvas::over(map.clone(), corner, scale, &mut self.fonts);
+            panel.draw(&mut canvas);
+            self.panel.paint(&self.x, canvas.into_map(), self.blends)?;
         }
         Ok(())
     }
-}
 
-fn introduce(x: &X, window: WindowId) -> Result<()> {
-    x.conn.change_property8(
-        PropMode::REPLACE,
-        window,
-        AtomEnum::WM_CLASS,
-        AtomEnum::STRING,
-        b"storm-bar\0Storm-bar\0",
-    )?;
-    x.conn.change_property8(PropMode::REPLACE, window, x.atoms._NET_WM_NAME, x.atoms.UTF8_STRING, b"storm-bar")?;
-    x.set_numbers(window, x.atoms._NET_WM_WINDOW_TYPE, AtomEnum::ATOM, &[x.atoms._NET_WM_WINDOW_TYPE_DOCK])
+    fn show_desktops(&mut self, picked: usize) -> Result<()> {
+        let scale = self.wm.area.scale;
+        let (w, h) = (self.screen.0, (f64::from(self.screen.1) - self.lift_px()).max(1.0) as u16);
+        if self.desktops.put(&self.x, Some(Place { x: 0, y: 0, w, h }))? {
+            self.raise()?;
+        }
+        if let Some(mut canvas) = Canvas::new((w, h), (0.0, 0.0), scale, &mut self.fonts) {
+            let origin = (self.wm.area.x / scale, self.wm.area.y / scale);
+            let look = Look::of_desktops(&self.bar.settings, self.blends);
+            draw::desktops(&mut canvas, &self.bar, picked, look, origin, &self.wm.clients);
+            self.desktops.paint(&self.x, canvas.into_map(), self.blends)?;
+        }
+        Ok(())
+    }
 }
 
 fn create_holder(x: &X) -> Result<WindowId> {
