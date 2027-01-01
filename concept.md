@@ -17,22 +17,33 @@ The bar is made for touchscreens first, but it also works with a mouse and a tou
 
 There is one look for normal and e-ink screens: a black bar with white line icons, solid colors, strong contrast and clear outlines. There is no transparency, blur, shadow or animation, because e-ink shows them as smudges and ghosting. A pressed button turns white with a black icon.
 
-The views that the bar opens have a white background, so an e-ink screen doesn't flash black. The picked window or desktop is in front, with a thick black outline and a black title.
+The views that the bar opens have a white background, so an e-ink screen doesn't flash black. Every window is a card: a title with the app's icon and name, and a picture of the window below it. Titles are never covered by other cards, and a name that is too long ends with three dots. The picked window or desktop is in front, with a black title and a thick black outline. A thin white line inside the outline makes it stand out from dark content too.
 
 ### Home
 
 - **Tap:** hides the current window. The next window becomes the current one, so more taps hide the windows one by one. With the Multitasking view open, a tap only closes the view.
-- **Double tap:** hides all windows of the current desktop and shows the desktop.
+- **Double tap:** hides all windows of the current desktop and shows the desktop. With the Multitasking view open, it closes the view too.
 - Home doesn't wait for a second tap: the first one hides the current window at once, and a quick second one hides the rest.
-- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit, and each one has its number next to it. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
+- **Swipe up and keep the finger down:** shows the virtual desktops stacked one above another, with desktop 1 at the bottom. They overlap, so that all of them fit: the picked one is whole, and the top of each other one is visible. Each one has its number next to it. The current one is picked first. Move up or down to pick another one (see Picking), and lift the finger to switch.
 
 ### Multitasking
 
-- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows they get smaller, so the whole stack fits. Swiping sideways scrolls the row, and tapping a window opens it. Tapping Multitasking again, Back or the empty space closes the view. Without open windows nothing happens.
+- **Tap:** shows all open windows side by side in a horizontal row, like recent apps on Android. Windows of the same app are stacked in one column. The current app is on the left, and the others follow to the right, most recent first. Windows of the same app overlap like a cascade: the most recent one is the lowest and in front, and 25% of each older window's height is hidden behind the next one. With many windows the cards get lower, so the whole stack fits. A row that is narrower than the screen is centered. Swiping sideways scrolls the row, and tapping a window opens it. Tapping Multitasking again, Back or the empty space closes the view. Without open windows nothing happens.
 - Windows from all virtual desktops are included. Picking one switches to its desktop and brings it to the front.
-- **Swipe a window up** in this view to close it, like on iOS. The window follows the finger. A flick closes it (see Flicks), and so does a slow swipe that goes at least 40% of the window's height. Otherwise it drops back. Closing the last window also closes the view.
-- **Double tap:** switches to the previous app, to the window used last in it. Another double tap goes back, so it flips between two apps. If only one app is open, it switches to that app's previous window. When all windows are hidden, it brings back the last one.
-- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen. The current window is picked first, or the last used one when all windows are hidden. Move right for the next app and up for the next window of the same app, left and down to go back (see Picking). Coming back to an app picks the same window of it again. The apps to the right of the picked one show their icon at the right end of the title, so that it is never covered. Lift the finger to open the picked window.
+- The apps keep their order while the view is open. After closing a window, the next window of the same app takes its place. When the app has no more windows, the apps after it move to the left and fill the gap.
+- **Swipe a window up** in this view to close it, like on iOS. The window follows the finger. A flick closes it (see Flicks), and so does a slow swipe that goes at least 40% of the card's height: from there on the title is black with a cross, which means that letting go closes the window. Otherwise it drops back. Closing the last window also closes the view.
+- **Double tap:** switches to the previous app, to the window used last in it. Another double tap goes back, so it flips between two apps. If only one app is open, it switches to that app's previous window. When no window is visible on the current desktop, it brings back the one used last, also from another desktop. After a double tap on Home that is the window that was the current one before.
+- **Swipe up and keep the finger down:** shows the same windows, but the apps overlap like a fan of cards, so all of them fit on the screen (see Fan of cards). The current window is picked first, or the one used last when no window is visible on the current desktop. Move right for the next app and up for the next window of the same app, left and down to go back (see Picking). Coming back to an app picks the same window of it again. Lift the finger to open the picked window.
+
+#### Fan of cards
+
+It has to be clear at a glance which window is picked and what comes next in every direction, also with many apps.
+
+- Only the picked app is open and shows its cards in full width, the same width for every app. The others share the rest of the screen evenly. With less than 104 px for each, they are folded to strips, just wide enough for the app's icon and the name below it, turned on its side. With more room, like next to a single other app or on a wide screen, they show the left part of their cards.
+- With more apps the strips get narrower first, from 48 down to 24 px, then the cards, down to 104 px, and only then the strips again.
+- The picked window is in front of the others of its app. The ones below it show their title at the bottom, so it isn't covered. Nothing else moves while picking up and down.
+- In a folded app with several windows, the one that gets picked when coming back to the app shows its name. The others show only their icon, and their number from the second window on.
+- A single app, or a few folded ones, are centered on the screen.
 
 ### Window
 
@@ -56,7 +67,7 @@ Works like the back and forward side buttons on some mice.
 Shows up to 5 windows of the current desktop at once, hidden ones too, so that the top border of each one is visible and easy to tap.
 
 - Every window gets the double-tap size: full width, 75% of the screen height.
-- The most recent window is in front and the lowest. It starts exactly at the left edge of the screen, so all of it is visible.
+- The most recent window is in front and the lowest, right above the bar, also when it is the only one. It starts exactly at the left edge of the screen, so all of it is visible.
 - Each older window sits behind the next one, slightly higher and 12 px further right. The oldest is at the top of the screen. Older windows keep their full width, so their right side runs past the edge of the screen and is not visible.
 - The vertical step is the free height divided evenly between the windows. With 5 windows on a 1080p screen and a 48 px bar, that is about 55 px, enough for a title bar.
 - With more than 5 windows, the 5 most recent are cascaded and the rest are minimized.
@@ -80,13 +91,12 @@ Swiping up from Multitasking or Home picks a window or a desktop with one thumb,
 
 ## Flicks
 
-A flick throws a window to a side, or closes it in the Multitasking view. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move slows down first. The bar compares the speed of the last 40 ms with the average of the last 0.4 s, where the time before the press counts as rest:
+A flick throws a window to a side, or closes it in the Multitasking view. A short flick of the thumb is often slower than a fast move, so speed alone can't tell them apart. What counts is how the finger leaves the screen: a flick lifts while speeding up, a move lifts at a steady speed or slows down first.
 
-- **Speeding up** (more than 1.4 times the average): 0.3 px/ms is enough, so a small flick works from rest, after a pause and at the end of a move.
-- **Steady:** it takes at least 0.6 px/ms.
-- **Slowing down** (less than 0.7 times the average), or resting for 50 ms before lifting: never a flick, no matter how fast the move was.
-
-The finger has to get at least 12 px away from where it started. The direction is the stronger one of the last 40 ms.
+- The bar compares the speed of the last 40 ms with the average speed of the last 0.4 s in the same direction. The time before the press counts as rest.
+- It is a flick when the end is at least 0.25 px/ms faster than that average. So a small flick works from rest, after a pause and out of a move. A window that has been dragged at a steady speed for at least 0.4 s stays where it is released, no matter how slow or fast, even if the finger is still moving when it lifts. A shorter drag still counts from rest, so a quick one throws.
+- After resting for 50 ms before lifting it is never a flick.
+- The direction is the stronger one of the last 40 ms.
 
 Some touchscreens hide the first few pixels of a movement and report them late. If the first movement comes more than 50 ms after the press, it counts as made in the last 50 ms. Otherwise a flick after holding the button would look slow.
 
@@ -100,7 +110,7 @@ On devices that can vibrate, the bar can be used by feel:
 ## Tap detection
 
 - The finger may drift up to 10 px during a tap, so a sloppy tap still counts. Holding the button longer is still a tap. Sliding further without starting a swipe cancels it.
-- The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way.
+- The bar counts the taps first, then runs one action. A double tap never triggers the single-tap action on the way, except on Home (see below).
 - It waits 0.25 s for the next tap, from lifting the finger to the next press. A second tap can be as slow as it wants.
 - When no further tap is possible, it acts at once. Home acts on every tap at once, because its double tap only continues what the first tap started. Pressing anything else or starting a swipe also ends the wait, and the counted taps run first, so they never hit another window.
 

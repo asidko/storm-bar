@@ -14,7 +14,7 @@ const App = ({ s }) => {
       <i class="speaker"></i>
       <div class="screen">
         <${Desktop} s=${s} desktop=${s.desktop} />
-        ${View && html`<${View} s=${s} />`}
+        ${View && html`<div class="view"><${View} s=${s} /></div>`}
         ${!barHidden && html`<${Bar} pressed=${s.pressed} />`}
       </div>
       ${barHidden && html`<${BottomEdge} />`}

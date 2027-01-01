@@ -4,7 +4,7 @@
   z-index: 2;
   display: flex;
   height: var(--bar);
-  background: #000;
+  background: #000 padding-box;
   border-top: 1px solid #fff;
   color: #fff;
 }
@@ -39,55 +39,77 @@
   color: #000;
 }
 
-.overview {
+.view > * {
   display: flex;
+  height: 100%;
+}
+
+.overview {
   overflow-x: auto;
   touch-action: pan-x;
   scrollbar-width: none;
 }
 
-.column {
-  position: absolute;
-  height: 100%;
+.overview > :first-child {
+  margin-left: auto;
 }
 
-.overview .column {
+.overview > :last-child {
+  margin-right: auto;
+}
+
+.fan {
+  justify-content: center;
+}
+
+.column {
   position: relative;
   flex: none;
 }
 
+.column.open {
+  margin: 0 3px;
+}
+
 .card {
+  --line: 2px;
   position: absolute;
-  overflow: hidden;
-  outline: 2px solid #000;
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: content-box;
+  max-width: 100%;
+  margin: calc(-1 * var(--line));
+  border: var(--line) solid #000;
+  background: #000;
+}
+
+.card.below {
+  flex-direction: column-reverse;
 }
 
 .card > header {
+  flex: none;
   height: 26px;
-  border-bottom: 2px solid #000;
+  background: #fff;
 }
 
-.after .card {
-  right: 0;
+.card > b {
+  position: absolute;
+  top: calc(-1 * var(--line));
+  right: 100%;
+  width: 40px;
+  border: inherit;
+  background: #fff;
+  font-size: 20px;
+  line-height: 36px;
+  text-align: center;
 }
 
-.after .card > header {
-  justify-content: flex-end;
-}
-
-.after .card > header > :not(.icon) {
-  display: none;
-}
-
-.card.picked {
-  outline-width: 5px;
-}
-
-.picked > header,
-.picked > b {
-  background: #000;
-  color: #fff;
+.crop {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
 }
 
 .picture {
@@ -95,24 +117,75 @@
   pointer-events: none;
 }
 
-.desktop-card {
-  --bar: 0px;
-  left: 36%;
-  overflow: visible;
+.card.picked {
+  --line: 5px;
 }
 
-.desktop-card > b {
+.picked > header,
+.picked > b,
+.closing > header {
+  background: #000;
+  color: #fff;
+}
+
+.picked > header > .icon,
+.closing > header > .icon {
+  outline: 1px solid #fff;
+}
+
+.picked > .crop::after {
+  content: '';
   position: absolute;
-  top: 0;
-  right: calc(100% + 14px);
-  width: 36px;
-  outline: 2px solid #000;
-  font-size: 20px;
-  line-height: 36px;
-  text-align: center;
+  inset: 0;
+  border: 2px solid #fff;
 }
 
-.desktop-card.below > b {
-  top: auto;
-  bottom: 0;
+.closing > header::after {
+  content: '\D7';
+  margin-left: auto;
+  font-size: 22px;
+}
+
+.folded > .card > header {
+  flex: 1;
+  gap: 3px;
+  padding: 4px 0;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+}
+
+.folded > .above > header,
+.folded > .below > header {
+  flex-direction: column;
+  writing-mode: horizontal-tb;
+}
+
+.folded > .below > header {
+  justify-content: flex-end;
+}
+
+.folded > .above .name,
+.folded > .below .name,
+.folded .crop {
+  display: none;
+}
+
+.desktops {
+  flex-direction: column-reverse;
+  align-items: center;
+  padding-left: 38px;
+}
+
+.desktops > .card {
+  --bar: 0px;
+  position: relative;
+}
+
+.desktops > .card.picked {
+  z-index: 1;
+  margin-block: -2px;
+}
+
+.desktops .wallpaper {
+  display: none;
 }

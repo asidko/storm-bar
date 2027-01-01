@@ -7,11 +7,7 @@ export const config = {
   openingSpeed: 0.4,
   tapWaitMs: 250,
 
-  flickMinPx: 12,
-  gentleSpeed: 0.3,
-  steadySpeed: 0.6,
-  speedingUp: 1.4,
-  slowingDown: 0.7,
+  flickGain: 0.25,
   releaseMs: 40,
   averageMs: 400,
   restMs: 50,
@@ -28,10 +24,13 @@ export const config = {
   keepVisiblePx: 64,
 
   cardWidth: 0.62,
-  fanCardWidth: 0.5,
+  cardMinPx: 104,
   cardMaxScale: 0.75,
   cardOverlap: 0.25,
   closePart: 0.4,
+  fanCardWidth: 0.46,
+  stripMinPx: 24,
+  stripMaxPx: 48,
   desktopScale: 0.5,
 }
 

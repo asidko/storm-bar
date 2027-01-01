@@ -4,8 +4,9 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 export const areaHeight = s => s.h - config.barPx
 export const current = s => s.windows.find(w => w.desktop === s.desktop && !w.hidden)
-export const columnsByApp = s =>
-  [...new Set(s.windows.map(w => w.app))].map(app => s.windows.filter(w => w.app === app))
+export const appsByUse = s => [...new Set(s.windows.map(w => w.app))]
+export const columnsByApp = (s, apps = appsByUse(s)) =>
+  apps.map(app => s.windows.filter(w => w.app === app)).filter(column => column.length)
 
 const rectOf = ({ x, y, w, h }) => ({ x, y, w, h })
 const fullArea = s => ({ x: 0, y: 0, w: s.w, h: areaHeight(s) })
@@ -16,7 +17,7 @@ const withCurrent = change => (s, ...args) => {
   const win = current(s)
   return win ? change(s, win, ...args) : s
 }
-const keepCurrentFirst = withCurrent(bringToFront)
+export const keepCurrentFirst = withCurrent(bringToFront)
 
 export const focus = (s, id) => {
   const win = s.windows.find(w => w.id === id)
@@ -32,6 +33,8 @@ export const previousApp = s => {
 export const close = (s, id) => keepCurrentFirst({ ...s, windows: s.windows.filter(w => w.id !== id) })
 
 export const switchDesktop = (s, desktop) => keepCurrentFirst({ ...s, desktop })
+
+export const hideCurrent = withCurrent((s, win) => update(s, win.id, { hidden: true }))
 
 export const showDesktop = s => ({
   ...s,
@@ -55,10 +58,11 @@ export const makeTall = withCurrent((s, win) =>
 export const cascade = s => {
   const here = s.windows.filter(w => w.desktop === s.desktop)
   const last = Math.min(here.length, config.cascadeMax) - 1
-  const step = (areaHeight(s) - tallHeight(s)) / Math.max(last, 1)
+  const free = areaHeight(s) - tallHeight(s)
+  const step = free / Math.max(last, 1)
   const arranged = here.reduce((next, { id }, i) => {
     if (i > last) return update(next, id, { hidden: true })
-    const rect = { x: i * config.cascadeShiftPx, y: (last - i) * step, w: s.w, h: tallHeight(s) }
+    const rect = { x: i * config.cascadeShiftPx, y: free - i * step, w: s.w, h: tallHeight(s) }
     return place(next, id, { ...rect, hidden: false })
   }, s)
   return keepCurrentFirst(arranged)

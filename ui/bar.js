@@ -10,20 +10,22 @@ const pulse = () => navigator.vibrate?.(config.pulseMs)
 export const closeView = s => ({ ...s, view: null })
 export const openWindow = id => act(s => closeView(windows.focus(s, id)))
 const closingView = change => s => closeView(change(s))
-const toggleOverview = s => ({ ...s, view: s.view || !s.windows.length ? null : { kind: 'overview' } })
-const turnPage = by => s => (s.view ? closeView(s) : windows.turnPage(s, by))
+const openOverview = s => (s.windows.length ? { ...s, view: { kind: 'overview', apps: windows.appsByUse(s) } } : s)
+const closeViewOr = change => s => (s.view ? closeView(s) : change(s))
+const turnPage = by => closeViewOr(s => windows.turnPage(s, by))
+const afterWait = action => ({ later: action })
 
 const tapActions = {
-  home: [closingView(windows.showDesktop)],
-  multitasking: [toggleOverview, closingView(windows.previousApp)],
-  window: [windows.toggleMaximize, windows.makeTall, windows.cascade].map(closingView),
-  back: [turnPage(-1), turnPage(1)],
+  home: [{ now: closeViewOr(windows.hideCurrent), later: windows.keepCurrentFirst }, { now: windows.showDesktop }],
+  multitasking: [closeViewOr(openOverview), closingView(windows.previousApp)].map(afterWait),
+  window: [windows.toggleMaximize, windows.makeTall, windows.cascade].map(closingView).map(afterWait),
+  back: [turnPage(-1), turnPage(1)].map(afterWait),
 }
 
 const taps = new TapCounter(tapActions, act)
 
 const endWaitOutsideBar = event => {
-  if (!event.target.closest('.bar')) taps.run()
+  if (!event.target.closest('.bar')) taps.endWait()
 }
 addEventListener('pointerdown', endWaitOutsideBar, true)
 
@@ -32,7 +34,7 @@ const isUp = stroke => stroke.total.y <= -config.swipeStartPx
 const pick = (kind, picker, stroke, choose) => {
   const show = () => {
     tick()
-    act(s => ({ ...s, view: { kind, column: picker.column, row: picker.row } }))
+    act(s => ({ ...s, view: { kind, column: picker.column, rows: [...picker.rows] } }))
   }
   picker.follow(stroke)
   show()
@@ -96,10 +98,10 @@ const pressButton = (event, name) =>
     },
     tap: () => taps.tap(),
     drag: stroke => {
-      taps.run()
+      taps.endWait()
       return swipes[name]?.(stroke)
     },
-    cancel: () => taps.run(),
+    cancel: () => taps.endWait(),
     end: () => {
       if (isFullscreen(store.state)) peek()
       act(s => ({ ...s, pressed: null }))

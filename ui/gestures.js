@@ -51,13 +51,13 @@ export class Stroke {
   }
 
   flick(liftedAt) {
-    const rested = liftedAt - this.last.t > config.restMs
-    if (rested || this.reach < config.flickMinPx) return null
-    const speed = this.speed(config.releaseMs)
-    const trend = speed / this.speed(config.averageMs)
-    if (trend < config.slowingDown) return null
-    const needed = trend > config.speedingUp ? config.gentleSpeed : config.steadySpeed
-    return speed >= needed ? side(this.travel(config.releaseMs)) : null
+    const { releaseMs, averageMs, restMs, flickGain } = config
+    if (liftedAt - this.last.t > restMs) return null
+    const release = this.travel(releaseMs)
+    const recent = this.travel(averageMs)
+    const px = length(release)
+    const recentPxSameWay = Math.max(0, (recent.x * release.x + recent.y * release.y) / px)
+    return px / releaseMs - recentPxSameWay / averageMs >= flickGain ? side(release) : null
   }
 }
 
@@ -137,21 +137,26 @@ export class TapCounter {
   }
 
   press(button) {
-    if (button !== this.button) this.run()
+    if (button !== this.button) this.endWait()
     clearTimeout(this.timer)
     this.button = button
   }
 
   tap() {
+    const actions = this.actions[this.button]
+    const { now, later } = actions[this.count]
     this.count++
-    if (this.count === this.actions[this.button].length) this.run()
-    else this.timer = setTimeout(() => this.run(), config.tapWaitMs)
+    this.later = later
+    if (now) this.runAction(now)
+    if (this.count === actions.length) this.endWait()
+    else this.timer = setTimeout(() => this.endWait(), config.tapWaitMs)
   }
 
-  run() {
+  endWait() {
     clearTimeout(this.timer)
-    const { count } = this
+    const { later } = this
     this.count = 0
-    if (count) this.runAction(this.actions[this.button][count - 1])
+    this.later = null
+    if (later) this.runAction(later)
   }
 }

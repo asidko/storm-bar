@@ -3,7 +3,7 @@ import { press } from './pointer.js'
 import { act, html } from './store.js'
 import { areaHeight, close, focus, setFullscreen } from './windows.js'
 
-export const titlePx = 28
+export const titlePx = 26
 
 const apps = {
   terminal: {
@@ -40,7 +40,11 @@ const apps = {
   },
   parole: {
     icon: 'M7 4l13 8-13 8z',
-    pages: { 'Harbor.mp4': [], 'Storm.mp4': [], 'Sunrise.mp4': [] },
+    pages: {
+      'Harbor.mp4': 'M50 58h60l-10 14H60zM80 58V12l28 38H80M8 84q18-9 36 0t36 0 36 0 36 0',
+      'Storm.mp4': 'M56 46a12 12 0 010-24 18 18 0 0134-6 15 15 0 0116 30zM82 50L72 62h12l-8 12M8 84q18-9 36 0t36 0 36 0 36 0',
+      'Sunrise.mp4': 'M54 66a26 26 0 0152 0M80 28V12M50 40L39 29M110 40l11-11M16 66h128M36 80h88',
+    },
   },
   settings: {
     icon: 'M4 7h8M18 7h2M15 4v6M4 17h2M12 17h8M9 14v6',
@@ -65,10 +69,10 @@ const openApp = (s, app) => {
     desktop: s.desktop,
     page: 1,
     pages: pagesOf(app).length,
-    x: s.w * (0.03 + shift * 0.025),
-    y: areaHeight(s) * (0.02 + shift * 0.045),
-    w: s.w * 0.84,
-    h: areaHeight(s) * 0.5,
+    x: 10 + shift * 7,
+    y: 10 + shift * (titlePx + 2),
+    w: s.w * 0.8,
+    h: areaHeight(s) * 0.45,
   }
   return { ...s, windows: [win, ...s.windows] }
 }
@@ -100,27 +104,34 @@ const Icon = ({ app }) => html`
 export const Title = ({ win }) => html`
   <header>
     <${Icon} app=${win.app} />
-    <span>${win.app}</span>
-    ${win.number > 1 && html`<b>${win.number}</b>`}
+    <span class="name">${win.app}</span>
+    ${win.number > 1 && html`<span>${win.number}</span>`}
   </header>
+`
+
+const Arrow = ({ path, works }) => html`
+  <svg class=${works ? '' : 'useless'} viewBox="0 0 24 24"><path d=${path} /></svg>
 `
 
 export const Page = React.memo(({ id, app, page, fullscreen }) => {
   const pages = pagesOf(app)
-  const [title, lines] = pages[page]
+  const [title, content] = pages[page]
   const toggle = event => press(event, { tap: () => act(setFullscreen, id, !fullscreen) })
   return html`
     <div class=${`page ${app}`}>
       <div class="history">
-        <i class=${page ? '' : 'none'}>${'<'}</i>
-        <i class=${page < pages.length - 1 ? '' : 'none'}>${'>'}</i>
+        <${Arrow} path="M15 5l-7 7 7 7" works=${page > 0} />
+        <${Arrow} path="M9 5l7 7-7 7" works=${page < pages.length - 1} />
         <b>${title}</b>
       </div>
-      <ul>
-        ${lines.map(line => html`<li key=${line}>${line}</li>`)}
-      </ul>
-      ${app === 'parole' &&
-      html`<button onPointerDown=${toggle}>${fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button>`}
+      ${app === 'parole'
+        ? html`
+            <div class="video">
+              <svg viewBox="0 0 160 90"><path d=${content} /></svg>
+              <button onPointerDown=${toggle}>${fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button>
+            </div>
+          `
+        : html`<ul>${content.map(line => html`<li key=${line}>${line}</li>`)}</ul>`}
     </div>
   `
 })

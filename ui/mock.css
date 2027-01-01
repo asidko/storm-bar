@@ -110,10 +110,12 @@ svg {
 
 .screen {
   position: relative;
+  box-sizing: content-box;
   height: 100%;
+  margin: -2px;
   overflow: hidden;
-  border-radius: 8px;
-  outline: 2px solid var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
   background: var(--ink);
 }
 
@@ -159,20 +161,24 @@ svg {
   flex: none;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
   color: #fff;
 }
 
 .icon svg {
-  width: 74%;
+  width: 80%;
 }
 
 .icons .icon {
   width: 48px;
   height: 48px;
   border-radius: 12px;
+}
+
+.icons .icon svg {
+  width: 74%;
 }
 
 .icon.terminal { background: #1e2328; }
@@ -191,26 +197,34 @@ header {
   padding: 0 6px;
   font-weight: 600;
   text-transform: capitalize;
-  white-space: nowrap;
 }
 
-header span:last-of-type {
+.frame > header {
+  padding-right: 0;
+}
+
+.name,
+.history b {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .window {
   position: absolute;
   display: flex;
   flex-direction: column;
+  box-sizing: content-box;
+  margin: -2px;
   overflow: hidden;
   border: 2px solid var(--ink);
-  background: #fff;
+  background: var(--ink);
 }
 
 .frame {
   flex: none;
   display: flex;
-  height: 28px;
+  height: 26px;
   border-bottom: 2px solid var(--ink);
   background: #eceef1;
 }
@@ -220,18 +234,18 @@ header span:last-of-type {
   color: #fff;
 }
 
+.active > .frame .icon {
+  outline: 1px solid #fff;
+}
+
 .frame button {
-  width: 40px;
+  width: 36px;
   display: grid;
   place-items: center;
 }
 
 .frame button svg {
   width: 20px;
-}
-
-.fullscreen {
-  border: 0;
 }
 
 .fullscreen > .frame {
@@ -242,21 +256,24 @@ header span:last-of-type {
   flex: 1;
   height: 100%;
   overflow: hidden;
+  background: #fff;
 }
 
 .history {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--ink);
+  gap: 6px;
+  padding: 7px 8px;
+  border-bottom: 1px solid currentColor;
 }
 
-.history i {
-  font: 700 16px/1 monospace;
+.history svg {
+  flex: none;
+  width: 14px;
+  stroke-width: 3;
 }
 
-.history .none {
+.history .useless {
   color: #b6bcc3;
 }
 
@@ -272,11 +289,8 @@ header span:last-of-type {
   font-family: 'Noto Sans Mono', monospace;
 }
 
-.terminal .history {
-  border-color: #fff;
-}
-
-.terminal .none {
+.terminal .useless,
+.parole .useless {
   color: #5f6872;
 }
 
@@ -286,16 +300,29 @@ header span:last-of-type {
 }
 
 .page.parole {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   background: #000;
   color: #fff;
 }
 
-.parole button {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+.video {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.video svg {
+  flex: 0 1 84px;
+  min-height: 0;
+}
+
+.video button {
   padding: 10px 14px;
   border: 2px solid #fff;
   border-radius: 6px;
